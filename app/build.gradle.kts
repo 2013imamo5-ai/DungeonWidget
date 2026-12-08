@@ -9,8 +9,8 @@ android {
         applicationId = "com.dungeon.widget"
         minSdk = 26
         targetSdk = 35
-        versionCode = 44
-        versionName = "1.0.24"
+        versionCode = 45
+        versionName = "1.0.25"
     }
     signingConfigs {
         create("persistent") {

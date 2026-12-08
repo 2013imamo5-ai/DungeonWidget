@@ -34,13 +34,15 @@ jobs:
           echo "SIGNING_STORE_PASSWORD=$STORE_PASSWORD" >> "$GITHUB_ENV"
           echo "SIGNING_KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
           echo "SIGNING_KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
+      - name: Validate game graphics catalog and sprites
+        run: python3 tools/validate_game_art.py
       - name: Build permanently signed APK
         run: |
           gradle --no-daemon :app:assembleRelease
-          cp app/build/outputs/apk/release/app-release.apk DungeonWidget-v1.0.24.apk
+          cp app/build/outputs/apk/release/app-release.apk DungeonWidget-v1.0.25.apk
       - name: Publish direct APK
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view v1.0.24 >/dev/null 2>&1 && gh release delete v1.0.24 --yes || true
-          gh release create v1.0.24 DungeonWidget-v1.0.24.apk --title "Dungeon Widget v1.0.24" --notes "Animated sprite layers: rotating blue portal vortex, moving campfire and forge flames, drifting embers, potion bubbles and pulsing station lights. Hero movement, camp progress and saves preserved."
+          gh release view v1.0.25 >/dev/null 2>&1 && gh release delete v1.0.25 --yes || true
+          gh release create v1.0.25 DungeonWidget-v1.0.25.apk --title "Dungeon Widget v1.0.25" --notes "Game-only modular art pipeline for eight-direction hero and independent equipment layers. Includes asset validator and stable fallback to current graphics. Widget rendering unchanged."
