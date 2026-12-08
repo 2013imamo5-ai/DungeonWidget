@@ -151,7 +151,7 @@ internal object GameArtLibrary {
      */
     fun drawHero(context:Context?,canvas:Canvas,x:Float,y:Float,
         h:HeroState,walk:Boolean,hitAge:Int,dx:Float,dy:Float,
-        now:Long):Boolean{
+        now:Long,forcedDirection:Direction?=null):Boolean{
         if(context==null)return false
         val cache=runCatching{cache(context)}.getOrNull()?:return false
         val action=when{
@@ -161,7 +161,7 @@ internal object GameArtLibrary {
             else->"idle"
         }
         val clip=cache.clips[action]?:return false
-        val direction=when{
+        val direction=forcedDirection?:when{
             (dx!=0f || dy!=0f) && hitAge<9000->
                 Direction.fromVector(dx,dy)
             walk && (h.exploreX!=h.explorePreviousX ||

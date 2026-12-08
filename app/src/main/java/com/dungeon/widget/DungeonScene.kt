@@ -31,7 +31,7 @@ object DungeonScene {
         transitionAge:Int=1000,cleanHud:Boolean=false,motion:DungeonMotion?=null,
         previousFrame:Bitmap?=null,context:android.content.Context?=null,
         gameArt:Boolean=false):Bitmap{
-        if(h.inCamp)return CampFloorScene.render(h,frame,live,context)
+        if(h.inCamp)return CampFloorScene.render(h,frame,live,context,gameArt)
         val b=Bitmap.createBitmap(W,H,Bitmap.Config.ARGB_8888)
         val c=Canvas(b)
         val biome=h.biomeId

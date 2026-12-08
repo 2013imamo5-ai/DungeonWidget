@@ -93,7 +93,8 @@ object CampFloorScene {
         rect(c,x+4f,y-3f,8f,2f,0xFFE2AC71.toInt())
     }
 
-    fun render(h:HeroState,frame:Int,live:Boolean,context:Context?=null):Bitmap{
+    fun render(h:HeroState,frame:Int,live:Boolean,context:Context?=null,
+        gameArt:Boolean=false):Bitmap{
         val bmp=Bitmap.createBitmap(W,H,Bitmap.Config.ARGB_8888)
         val c=Canvas(bmp)
         val now=System.currentTimeMillis()
@@ -169,7 +170,21 @@ object CampFloorScene {
             hx=route[a][0]+(route[b][0]-route[a][0])*eased
             hy=route[a][1]+(route[b][1]-route[a][1])*eased
         }else{hx=160f;hy=178f}
-        hero(c,hx,hy,frame,live||outgoing)
+        // Use the very same layered hero in camp and dungeon. A forced
+        // eight-way facing follows the camp walking route, not the last
+        // saved exploration direction from another floor.
+        val moving=live||outgoing
+        val facing=if(outgoing)GameArtLibrary.Direction.N
+            else if(live){
+                val index=((frame/66f)%route.size).toInt()
+                val next=(index+1)%route.size
+                GameArtLibrary.Direction.fromVector(
+                    route[next][0]-route[index][0],
+                    route[next][1]-route[index][1])
+            }else GameArtLibrary.Direction.S
+        val layered=gameArt && GameArtLibrary.drawHero(
+            context,c,hx,hy-7f,h,moving,10000,0f,0f,now,facing)
+        if(!layered)hero(c,hx,hy,frame,moving)
 
         // Tiny native label indicates floor 0 without obscuring the sprite
         // art or repeating the main screen's large navigation panel.
