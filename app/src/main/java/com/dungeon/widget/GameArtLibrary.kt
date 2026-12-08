@@ -232,6 +232,7 @@ internal object HeroVisualParts {
         return when{
             "кольчуг" in n->"chainmail"
             "мант" in n || "роб" in n->"robe"
+            "кожан" in n || "кожа" in n->"leather"
             "панцир" in n || "лат" in n || "доспех" in n->"plate"
             else->"leather"
         }

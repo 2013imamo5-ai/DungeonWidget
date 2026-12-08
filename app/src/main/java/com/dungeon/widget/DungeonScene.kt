@@ -29,7 +29,8 @@ object DungeonScene {
     }
     fun render(h:HeroState,frame:Int=0,live:Boolean=false,zoom:Float=1f,
         transitionAge:Int=1000,cleanHud:Boolean=false,motion:DungeonMotion?=null,
-        previousFrame:Bitmap?=null,context:android.content.Context?=null):Bitmap{
+        previousFrame:Bitmap?=null,context:android.content.Context?=null,
+        gameArt:Boolean=false):Bitmap{
         if(h.inCamp)return CampFloorScene.render(h,frame,live,context)
         val b=Bitmap.createBitmap(W,H,Bitmap.Config.ARGB_8888)
         val c=Canvas(b)
@@ -275,10 +276,17 @@ object DungeonScene {
         val heroDrawY=py+lunge*directionY/directionLength
         c.save()
         c.scale(0.83f,0.83f,heroDrawX,heroDrawY)
-        hero(c,heroDrawX,heroDrawY,walking,frame,h,accent,
-            h.event=="camp",if(combatActive)hitAge else 10000,
+        val renderedByArt=gameArt && GameArtLibrary.drawHero(context,c,
+            heroDrawX,heroDrawY,h,walking,
+            if(combatActive)hitAge else 10000,
             if(combatActive)directionX else 0f,
-            if(combatActive)directionY else 0f)
+            if(combatActive)directionY else 0f,now)
+        if(!renderedByArt){
+            hero(c,heroDrawX,heroDrawY,walking,frame,h,accent,
+                h.event=="camp",if(combatActive)hitAge else 10000,
+                if(combatActive)directionX else 0f,
+                if(combatActive)directionY else 0f)
+        }
         c.restore()
         if(impact){
             weaponFx(c,heroDrawX,heroDrawY,targetX,targetY,h,hitAge,accent)

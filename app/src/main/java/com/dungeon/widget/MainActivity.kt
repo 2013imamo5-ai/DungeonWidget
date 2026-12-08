@@ -142,7 +142,8 @@ class MainActivity:Activity(){
             if(fullscreenDialog?.isShowing==true){
                 fullscreenView?.setImageDrawable(BitmapDrawable(resources,
                     DungeonScene.render(state,frame++,true,1.48f,age,true,
-                        dungeonMotion,previousRoomFrame,this@MainActivity)).apply{isFilterBitmap=false})
+                        dungeonMotion,previousRoomFrame,this@MainActivity,
+                        gameArt=true)).apply{isFilterBitmap=false})
                 fullscreenLabel?.text="♥ "+state.hp+"/"+state.maxHp+
                     "   Уровень "+state.level+"   ·   Этаж "+(if(state.inCamp)0 else state.floor)+
                     "\n"+state.log
@@ -150,7 +151,8 @@ class MainActivity:Activity(){
                 // One persistent live dungeon viewport across every tab.
                 scene.setImageDrawable(BitmapDrawable(resources,
                     DungeonScene.render(state,frame++,true,1.40f,age,true,
-                        dungeonMotion,previousRoomFrame,this@MainActivity)).apply{isFilterBitmap=false})
+                        dungeonMotion,previousRoomFrame,this@MainActivity,
+                        gameArt=true)).apply{isFilterBitmap=false})
             }
             if(now-lastWidgetRefresh>=12000L){
                 DungeonWidgetProvider.refreshAll(this@MainActivity)
