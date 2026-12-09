@@ -48,6 +48,16 @@ internal object GameArtLibrary {
             .edit().putBoolean("glb_run_preview",value).apply()
     }
 
+    /** Independent game-only graphics mode; never applied to RemoteViews. */
+    fun smoothGraphics(context:Context):Boolean =
+        context.getSharedPreferences(VISUAL_PREFS,Context.MODE_PRIVATE)
+            .getBoolean("smooth_graphics",true)
+
+    fun setSmoothGraphics(context:Context,value:Boolean) {
+        context.getSharedPreferences(VISUAL_PREFS,Context.MODE_PRIVATE)
+            .edit().putBoolean("smooth_graphics",value).apply()
+    }
+
 
     enum class Direction {
         N, NE, E, SE, S, SW, W, NW;
@@ -149,6 +159,7 @@ internal object GameArtLibrary {
         }
     }
     private val nearest=Paint().apply{isAntiAlias=false;isFilterBitmap=false}
+    private val smooth=Paint().apply{isAntiAlias=true;isFilterBitmap=true}
 
     private fun path(actor:String,action:String,direction:Direction,layer:String)=
         "actors/$actor/$action/${direction.name}/$layer.png"
@@ -176,7 +187,8 @@ internal object GameArtLibrary {
      */
     fun drawHero(context:Context?,canvas:Canvas,x:Float,y:Float,
         h:HeroState,walk:Boolean,hitAge:Int,dx:Float,dy:Float,
-        now:Long,forcedDirection:Direction?=null,sceneScale:Float=1f):Boolean{
+        now:Long,forcedDirection:Direction?=null,
+        sceneScale:Float=1f,smoothEdges:Boolean=false):Boolean{
         if(context==null || !enabled(context))return false
         // Do not swap the fully-rendered GLB character for the old
         // procedural hero during combat, chest opening or looting.
@@ -212,7 +224,8 @@ internal object GameArtLibrary {
         val left=x-clip.footX*scale
         val top=y+13f-clip.footY*scale
         canvas.drawBitmap(atlas,src,RectF(left,top,
-            left+clip.width*scale,top+clip.height*scale),nearest)
+            left+clip.width*scale,top+clip.height*scale),
+            if(smoothEdges)smooth else nearest)
         return true
     }
 

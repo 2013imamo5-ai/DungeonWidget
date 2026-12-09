@@ -139,20 +139,25 @@ class MainActivity:Activity(){
             }
             val age=(now-roomEnteredAt).coerceAtLeast(0).coerceAtMost(2000).toInt()
             if(age>=750)previousRoomFrame=null
+            val clearGraphics=GameArtLibrary.smoothGraphics(this@MainActivity)
             if(fullscreenDialog?.isShowing==true){
                 fullscreenView?.setImageDrawable(BitmapDrawable(resources,
-                    DungeonScene.render(state,frame++,true,1.48f,age,true,
+                    DungeonScene.render(state,frame++,true,
+                        if(clearGraphics)1.25f else 1.48f,age,true,
                         dungeonMotion,previousRoomFrame,this@MainActivity,
-                        gameArt=GameArtLibrary.enabled(this@MainActivity))).apply{isFilterBitmap=false})
+                        gameArt=GameArtLibrary.enabled(this@MainActivity),
+                        highQuality=clearGraphics)).apply{isFilterBitmap=clearGraphics})
                 fullscreenLabel?.text="♥ "+state.hp+"/"+state.maxHp+
                     "   Уровень "+state.level+"   ·   Этаж "+(if(state.inCamp)0 else state.floor)+
                     "\n"+state.log
             }else{
                 // One persistent live dungeon viewport across every tab.
                 scene.setImageDrawable(BitmapDrawable(resources,
-                    DungeonScene.render(state,frame++,true,1.40f,age,true,
+                    DungeonScene.render(state,frame++,true,
+                        if(clearGraphics)1.20f else 1.40f,age,true,
                         dungeonMotion,previousRoomFrame,this@MainActivity,
-                        gameArt=GameArtLibrary.enabled(this@MainActivity))).apply{isFilterBitmap=false})
+                        gameArt=GameArtLibrary.enabled(this@MainActivity),
+                        highQuality=clearGraphics)).apply{isFilterBitmap=clearGraphics})
             }
             if(now-lastWidgetRefresh>=12000L){
                 DungeonWidgetProvider.refreshAll(this@MainActivity)
@@ -697,6 +702,22 @@ class MainActivity:Activity(){
                 "\nРекордная глубина: "+state.bestFloor+" · Кристаллов: "+state.gems)
     }
     private fun settings(){
+        card(body,"🖼 КАЧЕСТВО ГРАФИКИ",
+            "Чёткая графика: внутренняя отрисовка 640×416, "+
+            "мягкое масштабирование и более широкий обзор. "+
+            "Пиксельный режим: прежний масштаб 320×208. "+
+            "Настройка действует только в игре, не в виджете."){
+            action(this,
+                if(GameArtLibrary.smoothGraphics(this@MainActivity))
+                    "КАЧЕСТВО: ЧЁТКАЯ ГРАФИКА · ПЕРЕКЛЮЧИТЬ"
+                else "КАЧЕСТВО: ПИКСЕЛЬНАЯ · ПЕРЕКЛЮЧИТЬ"){
+                GameArtLibrary.setSmoothGraphics(this@MainActivity,
+                    !GameArtLibrary.smoothGraphics(this@MainActivity))
+                dungeonMotion.reset()
+                previousRoomFrame=null
+                refreshPage()
+            }
+        }
         card(body,"🎨 НОВЫЙ ГЕРОЙ · ПРОВЕРКА",
             "Настоящие кадры из GLB: 8 направлений, ходьба, ожидание, бег. "+
             "Во время боя герой больше не подменяется старой фигурой. "+

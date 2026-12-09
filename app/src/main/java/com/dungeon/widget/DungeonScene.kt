@@ -30,10 +30,23 @@ object DungeonScene {
     fun render(h:HeroState,frame:Int=0,live:Boolean=false,zoom:Float=1f,
         transitionAge:Int=1000,cleanHud:Boolean=false,motion:DungeonMotion?=null,
         previousFrame:Bitmap?=null,context:android.content.Context?=null,
-        gameArt:Boolean=false):Bitmap{
-        if(h.inCamp)return CampFloorScene.render(h,frame,live,context,gameArt)
-        val b=Bitmap.createBitmap(W,H,Bitmap.Config.ARGB_8888)
+        gameArt:Boolean=false,highQuality:Boolean=false):Bitmap{
+        if(h.inCamp){
+            val camp=CampFloorScene.render(h,frame,live,context,gameArt,highQuality)
+            if(!highQuality)return camp
+            // The camp painting is a legacy 320px asset; smoothly resample
+            // it in game screens only. Future HD camp textures can replace it.
+            val result=Bitmap.createScaledBitmap(camp,W*2,H*2,true)
+            if(result!==camp)camp.recycle()
+            return result
+        }
+        // Render geometries, text and effect primitives at the device-friendly
+        // 2x density. The camera's world coordinates remain a stable 320x208.
+        // Widget callers retain the original density for saved layouts.
+        val density=if(highQuality)2 else 1
+        val b=Bitmap.createBitmap(W*density,H*density,Bitmap.Config.ARGB_8888)
         val c=Canvas(b)
+        if(highQuality)c.scale(2f,2f)
         val biome=h.biomeId
         val floorColor=floors[biome];val wallColor=walls[biome]
         val accent=accents[biome]
@@ -280,7 +293,8 @@ object DungeonScene {
             heroDrawX,heroDrawY,h,walking,
             if(combatActive)hitAge else 10000,
             if(combatActive)directionX else 0f,
-            if(combatActive)directionY else 0f,now)
+            if(combatActive)directionY else 0f,now,
+            smoothEdges=highQuality)
         if(!renderedByArt){
             hero(c,heroDrawX,heroDrawY,walking,frame,h,accent,
                 h.event=="camp",if(combatActive)hitAge else 10000,
@@ -374,9 +388,15 @@ object DungeonScene {
         }
         if(zoom<=1.01f && transitionAge>=720)return b
         // Crop only the world. The floor and status information stay legible.
-        val result=Bitmap.createBitmap(W,H,Bitmap.Config.ARGB_8888)
+        val result=Bitmap.createBitmap(W*density,H*density,Bitmap.Config.ARGB_8888)
         val out=Canvas(result)
-        val nearest=Paint().apply{isAntiAlias=false;isFilterBitmap=false}
+        if(highQuality)out.scale(2f,2f)
+        // Bilinear camera sampling eliminates large jagged blocks caused by
+        // fractional zoom, without changing actual dungeon geometry.
+        val cameraPaint=Paint().apply{
+            isAntiAlias=highQuality
+            isFilterBitmap=highQuality
+        }
         val cameraZoom=zoom.coerceIn(1f,1.75f)
         val sourceWidth=(W/cameraZoom).toInt().coerceAtLeast(180)
         val sourceHeight=(if(cleanHud)H.toFloat() else 176f)
@@ -418,16 +438,21 @@ object DungeonScene {
                 val dy0=((st-top)*worldScaleY).toInt()
                 val dx1=((sr-left)*worldScaleX).toInt()
                 val dy1=((sb-top)*worldScaleY).toInt()
-                out.drawBitmap(b,Rect(sl,st,sr,sb),
-                    Rect(dx0,dy0,dx1,dy1),nearest)
+                out.drawBitmap(b,
+                    Rect(sl*density,st*density,sr*density,sb*density),
+                    Rect(dx0,dy0,dx1,dy1),cameraPaint)
             }
         }else{
             val sl=left.toInt().coerceIn(0,W-sourceWidth)
             val st=top.toInt().coerceIn(17,193-sourceHeight)
-            out.drawBitmap(b,Rect(0,0,W,17),Rect(0,0,W,17),nearest)
-            out.drawBitmap(b,Rect(sl,st,sl+sourceWidth,st+sourceHeight),
-                Rect(0,17,W,193),nearest)
-            out.drawBitmap(b,Rect(0,193,W,H),Rect(0,193,W,H),nearest)
+            out.drawBitmap(b,Rect(0,0,W*density,17*density),
+                Rect(0,0,W,17),cameraPaint)
+            out.drawBitmap(b,
+                Rect(sl*density,st*density,
+                    (sl+sourceWidth)*density,(st+sourceHeight)*density),
+                Rect(0,17,W,193),cameraPaint)
+            out.drawBitmap(b,Rect(0,193*density,W*density,H*density),
+                Rect(0,193,W,H),cameraPaint)
         }
         if(transitionAge<720){
             // Brief corridor-to-room reveal, including a subtle staircase
@@ -446,8 +471,11 @@ object DungeonScene {
             && transitionAge<360){
             val alpha=(255f*(1f-transitionAge/360f)).toInt()
                 .coerceIn(0,255)
-            val overlay=Paint().apply{isFilterBitmap=false;this.alpha=alpha}
-            out.drawBitmap(previousFrame,0f,0f,overlay)
+            val overlay=Paint().apply{
+                isFilterBitmap=highQuality;this.alpha=alpha
+            }
+            out.drawBitmap(previousFrame,null,
+                android.graphics.RectF(0f,0f,W.toFloat(),H.toFloat()),overlay)
         }
         if(cleanHud)drawHud(out,layout,h,accent,
             (px-left)*worldScaleX,(py-top)*worldScaleY,

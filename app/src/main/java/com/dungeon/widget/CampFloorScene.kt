@@ -94,7 +94,7 @@ object CampFloorScene {
     }
 
     fun render(h:HeroState,frame:Int,live:Boolean,context:Context?=null,
-        gameArt:Boolean=false):Bitmap{
+        gameArt:Boolean=false,highQuality:Boolean=false):Bitmap{
         val bmp=Bitmap.createBitmap(W,H,Bitmap.Config.ARGB_8888)
         val c=Canvas(bmp)
         val now=System.currentTimeMillis()
@@ -183,7 +183,8 @@ object CampFloorScene {
                     route[next][1]-route[index][1])
             }else GameArtLibrary.Direction.S
         val layered=gameArt && GameArtLibrary.drawHero(
-            context,c,hx,hy-7f,h,moving,10000,0f,0f,now,facing,0.55f)
+            context,c,hx,hy-7f,h,moving,10000,0f,0f,now,facing,0.55f,
+            smoothEdges=highQuality)
         if(!layered)hero(c,hx,hy,frame,moving)
 
         // Tiny native label indicates floor 0 without obscuring the sprite
