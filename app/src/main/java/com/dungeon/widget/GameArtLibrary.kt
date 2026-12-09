@@ -178,8 +178,11 @@ internal object GameArtLibrary {
         h:HeroState,walk:Boolean,hitAge:Int,dx:Float,dy:Float,
         now:Long,forcedDirection:Direction?=null,sceneScale:Float=1f):Boolean{
         if(context==null || !enabled(context))return false
-        if(hitAge in 0..570 ||
-            h.exploreAction=="loot" || h.event=="chest")return false
+        // Do not swap the fully-rendered GLB character for the old
+        // procedural hero during combat, chest opening or looting.
+        // Such swaps caused giant gold/red figures to replace the hero
+        // in mid-encounter. The game keeps existing combat hit effects
+        // while dedicated GLB attack/gear layers are prepared.
         val cache=runCatching{cache(context)}.getOrNull()?:return false
         val action=when{
             walk && runPreview(context)->"run"
@@ -191,6 +194,8 @@ internal object GameArtLibrary {
         if(atlas.width!=SHEET_WIDTH*8 ||
             atlas.height!=SHEET_WIDTH*DIRECTIONS*atlasActions.size)return false
         val direction=forcedDirection?:when{
+            // Follow the active opponent while attacking; the GLB remains
+            // visually consistent between walk/idle and combat.
             dx!=0f || dy!=0f->Direction.fromVector(dx,dy)
             walk && (h.exploreX!=h.explorePreviousX ||
                 h.exploreY!=h.explorePreviousY)->

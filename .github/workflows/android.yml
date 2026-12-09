@@ -39,10 +39,10 @@ jobs:
       - name: Build permanently signed APK
         run: |
           gradle --no-daemon :app:assembleRelease
-          cp app/build/outputs/apk/release/app-release.apk DungeonWidget-v1.0.26.apk
+          cp app/build/outputs/apk/release/app-release.apk DungeonWidget-v1.0.27.apk
       - name: Publish direct APK
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view v1.0.26 >/dev/null 2>&1 && gh release delete v1.0.26 --yes || true
-          gh release create v1.0.26 DungeonWidget-v1.0.26.apk --title "Dungeon Widget v1.0.26" --notes "Game-only 8-direction GLB hero preview with real idle/walk/run atlas, in-app switch, combat fallback, unchanged saves and home widget."
+          gh release view v1.0.27 >/dev/null 2>&1 && gh release delete v1.0.27 --yes || true
+          gh release create v1.0.27 DungeonWidget-v1.0.27.apk --title "Dungeon Widget v1.0.27" --notes "Fix abrupt giant gold/red procedural hero appearing during fights and looting. Keep real 8-direction GLB hero consistent while retaining combat effects, saves and optional fallback."
