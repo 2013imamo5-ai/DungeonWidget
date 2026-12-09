@@ -226,6 +226,9 @@ internal object GameArtLibrary {
         canvas.drawBitmap(atlas,src,RectF(left,top,
             left+clip.width*scale,top+clip.height*scale),
             if(smoothEdges)smooth else nearest)
+        // Each equipped slot is drawn above the real synchronized GLB frame.
+        // Changes are visible immediately, without altering saved stats.
+        HeroEquipmentVisual.draw(canvas,h,direction,action,frame,left,top,scale)
         return true
     }
 

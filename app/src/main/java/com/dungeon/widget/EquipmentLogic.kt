@@ -15,15 +15,15 @@ data class EquipmentStats(
 }
 
 object EquipmentLogic {
-    val slots=listOf("weapon","armor","helmet","gloves","boots","ring","ring2","amulet")
+    val slots=listOf("weapon","offhand","armor","helmet","gloves","boots","ring","ring2","amulet")
     fun label(slot:String)=when(slot){
-        "weapon"->"Оружие";"armor"->"Броня";"helmet"->"Шлем"
+        "weapon"->"Оружие";"offhand"->"Щит";"armor"->"Броня";"helmet"->"Шлем"
         "gloves"->"Перчатки";"boots"->"Ботинки"
         "ring"->"Кольцо I";"ring2"->"Кольцо II"
         "amulet"->"Амулет";else->slot
     }
     fun icon(slot:String)=when(slot){
-        "weapon"->"⚔";"armor"->"⛨";"helmet"->"♜"
+        "weapon"->"⚔";"offhand"->"⛨";"armor"->"⛨";"helmet"->"♜"
         "gloves"->"✥";"boots"->"♣";"ring","ring2"->"◇"
         "amulet"->"✦";else->"◈"
     }
@@ -37,6 +37,7 @@ object EquipmentLogic {
         items.forEach{g->
             when(g.slot){
                 "weapon"->{a+=g.power}
+                "offhand"->{d+=g.power/2;hp+=g.power}
                 "armor"->{d+=g.power}
                 "helmet"->{d+=g.power/2;hp+=g.power*2}
                 "gloves"->{a+=g.power/2;d+=g.power/3}
@@ -73,6 +74,7 @@ object EquipmentLogic {
     fun weight(g:Gear,role:Int):Int {
         var score=when(g.slot){
             "weapon"->g.power*10
+            "offhand"->g.power*(if(role==0)11 else 7)
             "armor"->g.power*(if(role==0)12 else 9)
             "helmet"->g.power*(if(role==0)8 else 7)
             "gloves"->g.power*(if(role==2)9 else 7)

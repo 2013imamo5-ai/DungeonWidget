@@ -600,11 +600,12 @@ object DungeonGame{
         true
     }
     private fun createGear(h:HeroState,crafted:Boolean=false):Gear{
-        val slot=listOf("weapon","armor","helmet","gloves","boots","ring","amulet").random()
+        val slot=listOf("weapon","offhand","armor","helmet","gloves","boots","ring","amulet").random()
         val quality=Random.nextInt(100)+(if(crafted)12+h.forge*2 else 0)+h.scouts
         val rarity=when{quality>=105->4;quality>=93->3;quality>=76->2;quality>=46->1;else->0}
         val names=when(slot){
             "weapon"->listOf("Клинок","Топор","Лук","Посох")
+            "offhand"->listOf("Щит","Баклер","Стальной щит","Щит стража")
             "armor"->listOf("Доспех","Мантия","Кольчуга","Панцирь")
             "helmet"->listOf("Шлем","Капюшон","Корона","Забрало")
             "gloves"->listOf("Перчатки","Латные рукавицы","Наручи","Рукавицы")
@@ -614,7 +615,8 @@ object DungeonGame{
         }
         val prefix=listOf("Забытый","Ночной","Огненный","Рунный","Древний","Ледяной")
         val name=if(rarity==4)when(slot){
-            "weapon"->"Гибель королей";"armor"->"Панцирь вечной ночи"
+            "weapon"->"Гибель королей";"offhand"->"Щит погибшего короля"
+            "armor"->"Панцирь вечной ночи"
             "ring"->"Печать звёзд";"helmet"->"Корона праха"
             "gloves"->"Руки короля";"boots"->"Поступь тьмы"
             else->"Сердце бездны"

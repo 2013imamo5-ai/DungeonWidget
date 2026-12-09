@@ -188,12 +188,12 @@ class InventoryActivity:Activity(){
                 draw()
             }
             if(filtersExpanded){
-            val slots=listOf("all","weapon","armor","helmet","gloves","boots","ring","amulet")
+            val slots=listOf("all","weapon","offhand","armor","helmet","gloves","boots","ring","amulet")
             slots.chunked(4).forEach{group->
                 val line=row(this)
                 group.forEach{slot->
                     val name=when(slot){
-                        "all"->"ВСЕ";"weapon"->"МЕЧИ";"armor"->"БРОНЯ"
+                        "all"->"ВСЕ";"weapon"->"ОРУЖ."; "offhand"->"ЩИТЫ";"armor"->"БРОНЯ"
                         "helmet"->"ШЛЕМ";"gloves"->"ПЕРЧ."
                         "boots"->"ОБУВЬ";"ring"->"КОЛЬЦА";else->"АМУЛЕТ"
                     }

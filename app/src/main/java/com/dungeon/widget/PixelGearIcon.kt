@@ -39,6 +39,15 @@ object PixelGearIcon {
                 rect(24,32,3,10,wood)
                 rect(23,40,5,3,bright)
             }
+            "offhand"->{
+                rect(13,9,23,26,edge)
+                rect(15,11,19,19,metalShadow)
+                rect(17,12,15,20,bright)
+                rect(23,14,4,16,metal)
+                rect(19,20,12,4,glow)
+                rect(21,31,8,7,wood)
+                rect(23,17,5,8,edge)
+            }
             "armor"->{
                 rect(13,13,22,25,edge)
                 rect(16,12,16,5,bright)
