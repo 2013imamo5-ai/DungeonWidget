@@ -143,7 +143,7 @@ class MainActivity:Activity(){
                 fullscreenView?.setImageDrawable(BitmapDrawable(resources,
                     DungeonScene.render(state,frame++,true,1.48f,age,true,
                         dungeonMotion,previousRoomFrame,this@MainActivity,
-                        gameArt=true)).apply{isFilterBitmap=false})
+                        gameArt=GameArtLibrary.enabled(this@MainActivity))).apply{isFilterBitmap=false})
                 fullscreenLabel?.text="♥ "+state.hp+"/"+state.maxHp+
                     "   Уровень "+state.level+"   ·   Этаж "+(if(state.inCamp)0 else state.floor)+
                     "\n"+state.log
@@ -152,7 +152,7 @@ class MainActivity:Activity(){
                 scene.setImageDrawable(BitmapDrawable(resources,
                     DungeonScene.render(state,frame++,true,1.40f,age,true,
                         dungeonMotion,previousRoomFrame,this@MainActivity,
-                        gameArt=true)).apply{isFilterBitmap=false})
+                        gameArt=GameArtLibrary.enabled(this@MainActivity))).apply{isFilterBitmap=false})
             }
             if(now-lastWidgetRefresh>=12000L){
                 DungeonWidgetProvider.refreshAll(this@MainActivity)
@@ -697,6 +697,28 @@ class MainActivity:Activity(){
                 "\nРекордная глубина: "+state.bestFloor+" · Кристаллов: "+state.gems)
     }
     private fun settings(){
+        card(body,"🎨 НОВЫЙ ГЕРОЙ · ПРОВЕРКА",
+            "Настоящие кадры из GLB: 8 направлений, ходьба, ожидание, бег. "+
+            "Боевые анимации пока используют прежнюю графику. "+
+            "Экипировку для нового героя подготовим отдельно. "+
+            "Настройка не меняет сохранения и домашний виджет."){
+            action(this,
+                if(GameArtLibrary.enabled(this@MainActivity))
+                    "НОВЫЙ ГЕРОЙ: ВКЛЮЧЁН · ВЫКЛЮЧИТЬ"
+                else "НОВЫЙ ГЕРОЙ: ВЫКЛЮЧЕН · ВКЛЮЧИТЬ"){
+                GameArtLibrary.setEnabled(this@MainActivity,
+                    !GameArtLibrary.enabled(this@MainActivity))
+                refreshPage()
+            }
+            action(this,
+                if(GameArtLibrary.runPreview(this@MainActivity))
+                    "ПРОВЕРКА БЕГА: ВКЛ · ВЕРНУТЬ ХОДЬБУ"
+                else "ПРОВЕРКА БЕГА: ВЫКЛ · ПОКАЗАТЬ БЕГ"){
+                GameArtLibrary.setRunPreview(this@MainActivity,
+                    !GameArtLibrary.runPreview(this@MainActivity))
+                refreshPage()
+            }
+        }
         card(body,"⚙ АВТОМАТИЧЕСКАЯ ИГРА",
             "Виджет не расходует батарею непрерывной анимацией. Игра учитывает время между запусками."){
             addLine(this,"Автоматически пить зелье при HP "+state.autoPotion+"%",13f,muted)

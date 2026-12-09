@@ -183,7 +183,7 @@ object CampFloorScene {
                     route[next][1]-route[index][1])
             }else GameArtLibrary.Direction.S
         val layered=gameArt && GameArtLibrary.drawHero(
-            context,c,hx,hy-7f,h,moving,10000,0f,0f,now,facing)
+            context,c,hx,hy-7f,h,moving,10000,0f,0f,now,facing,0.55f)
         if(!layered)hero(c,hx,hy,frame,moving)
 
         // Tiny native label indicates floor 0 without obscuring the sprite

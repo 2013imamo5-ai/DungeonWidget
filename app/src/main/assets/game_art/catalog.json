@@ -22,12 +22,12 @@
       "animations": {
         "idle": {
           "frames": 6,
-          "frameMs": 170,
+          "frameMs": 200,
           "loop": true
         },
         "walk": {
           "frames": 8,
-          "frameMs": 115,
+          "frameMs": 120,
           "loop": true
         },
         "run": {
@@ -75,7 +75,32 @@
         "back",
         "hip",
         "feet"
-      ]
+      ],
+      "atlas": {
+        "file": "actors/hero/hero_atlas.webp",
+        "width": 768,
+        "height": 2304,
+        "actions": [
+          "idle",
+          "walk",
+          "run"
+        ],
+        "directionOrder": [
+          "N",
+          "NE",
+          "E",
+          "SE",
+          "S",
+          "SW",
+          "W",
+          "NW"
+        ],
+        "rowLayout": "action-major",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "source": "male adventurer 3d model.glb",
+        "cameraElevationDegrees": 49
+      }
     }
   },
   "animationPolicy": {

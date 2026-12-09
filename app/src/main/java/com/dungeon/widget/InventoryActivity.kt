@@ -31,7 +31,8 @@ class InventoryActivity:Activity(){
             h=DungeonGame.advance(this@InventoryActivity)
             gamePreview.setImageBitmap(DungeonScene.render(
                 h,previewFrame++,true,1.12f,1000,true,previewMotion,
-                context=this@InventoryActivity,gameArt=true))
+                context=this@InventoryActivity,
+                gameArt=GameArtLibrary.enabled(this@InventoryActivity)))
             // Smooth enough to track walking, without the expensive 20 FPS
             // loop used by the foreground expedition view.
             previewHandler.postDelayed(this,180L)

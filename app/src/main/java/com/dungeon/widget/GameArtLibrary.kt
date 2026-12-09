@@ -23,6 +23,31 @@ import kotlin.math.roundToInt
 internal object GameArtLibrary {
     private const val ROOT="game_art/"
     private const val CACHE_BYTES=12*1024*1024
+    private const val ATLAS="actors/hero/hero_atlas.webp"
+    private const val SHEET_WIDTH=96
+    private const val DIRECTIONS=8
+    private val atlasActions=listOf("idle","walk","run")
+    private const val VISUAL_PREFS="dungeon_visual_preview"
+
+    /** Game-only preview toggle; does not affect hero saves or home widgets. */
+    fun enabled(context:Context):Boolean =
+        context.getSharedPreferences(VISUAL_PREFS,Context.MODE_PRIVATE)
+            .getBoolean("glb_hero_enabled",true)
+
+    fun setEnabled(context:Context,value:Boolean) {
+        context.getSharedPreferences(VISUAL_PREFS,Context.MODE_PRIVATE)
+            .edit().putBoolean("glb_hero_enabled",value).apply()
+    }
+
+    fun runPreview(context:Context):Boolean =
+        context.getSharedPreferences(VISUAL_PREFS,Context.MODE_PRIVATE)
+            .getBoolean("glb_run_preview",false)
+
+    fun setRunPreview(context:Context,value:Boolean) {
+        context.getSharedPreferences(VISUAL_PREFS,Context.MODE_PRIVATE)
+            .edit().putBoolean("glb_run_preview",value).apply()
+    }
+
 
     enum class Direction {
         N, NE, E, SE, S, SW, W, NW;
@@ -145,56 +170,44 @@ internal object GameArtLibrary {
     }
 
     /**
-     * Eight-direction render with equipment layering. False means not yet
-     * production ready for this exact pose/item combination. Callers must
-     * use their previous hero renderer instead of silently omitting armor.
+     * Preview renderer for genuine GLB animation frames.
+     * One atlas holds idle, walk and run, each for eight directions.
+     * Combat stays with the previous equipment-aware procedural renderer.
      */
     fun drawHero(context:Context?,canvas:Canvas,x:Float,y:Float,
         h:HeroState,walk:Boolean,hitAge:Int,dx:Float,dy:Float,
-        now:Long,forcedDirection:Direction?=null):Boolean{
-        if(context==null)return false
+        now:Long,forcedDirection:Direction?=null,sceneScale:Float=1f):Boolean{
+        if(context==null || !enabled(context))return false
+        if(hitAge in 0..570 ||
+            h.exploreAction=="loot" || h.event=="chest")return false
         val cache=runCatching{cache(context)}.getOrNull()?:return false
         val action=when{
-            hitAge in 0..570->"attack"
-            h.exploreAction=="loot" || h.event=="chest"->"interact"
+            walk && runPreview(context)->"run"
             walk->"walk"
             else->"idle"
         }
         val clip=cache.clips[action]?:return false
+        val atlas=cache.sheet(ATLAS)?:return false
+        if(atlas.width!=SHEET_WIDTH*8 ||
+            atlas.height!=SHEET_WIDTH*DIRECTIONS*atlasActions.size)return false
         val direction=forcedDirection?:when{
-            (dx!=0f || dy!=0f) && hitAge<9000->
-                Direction.fromVector(dx,dy)
+            dx!=0f || dy!=0f->Direction.fromVector(dx,dy)
             walk && (h.exploreX!=h.explorePreviousX ||
                 h.exploreY!=h.explorePreviousY)->
-                Direction.fromVector((h.exploreX-h.explorePreviousX).toFloat(),
+                Direction.fromVector(
+                    (h.exploreX-h.explorePreviousX).toFloat(),
                     (h.exploreY-h.explorePreviousY).toFloat())
             else->Direction.fromExploration(h.exploreFacing)
         }
-        val base=cache.sheetForClip(
-            path("hero",action,direction,"base"),clip)?:return false
-        val itemParts=HeroVisualParts.visible(h)
-        // Do not draw the base unless every equipped visible layer is ready.
-        // This avoids appearing to lose gear whenever an asset is missing.
-        val overlays=ArrayList<Pair<Int,Bitmap>>(itemParts.size)
-        for(part in itemParts){
-            val filename=path("hero",action,direction,part.id)
-            val sheet=cache.sheetForClip(filename,clip)?:return false
-            overlays.add(HeroVisualParts.drawOrder(part.slot) to sheet)
-        }
-        val age=if(action=="attack")hitAge.toLong()
-            else if(action=="walk")now
-            else if(action=="interact")now
-            else now
-        val index=clip.frame(age)
-        // Behind-the-body layers are rendered before the naked character;
-        // the equipment itself is independent and can be hot-swapped.
-        overlays.sortedBy{it.first}.filter{it.first<0}.forEach{
-            drawSheetFrame(canvas,it.second,clip,index,x,y+13f)
-        }
-        drawSheetFrame(canvas,base,clip,index,x,y+13f)
-        overlays.sortedBy{it.first}.filter{it.first>=0}.forEach{
-            drawSheetFrame(canvas,it.second,clip,index,x,y+13f)
-        }
+        val frame=clip.frame(now)
+        val atlasRow=atlasActions.indexOf(action)*DIRECTIONS+direction.ordinal
+        val src=Rect(frame*SHEET_WIDTH,atlasRow*SHEET_WIDTH,
+            (frame+1)*SHEET_WIDTH,(atlasRow+1)*SHEET_WIDTH)
+        val scale=clip.scale*sceneScale
+        val left=x-clip.footX*scale
+        val top=y+13f-clip.footY*scale
+        canvas.drawBitmap(atlas,src,RectF(left,top,
+            left+clip.width*scale,top+clip.height*scale),nearest)
         return true
     }
 
