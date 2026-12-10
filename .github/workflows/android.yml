@@ -39,10 +39,10 @@ jobs:
       - name: Build permanently signed APK
         run: |
           gradle --no-daemon :app:assembleRelease
-          cp app/build/outputs/apk/release/app-release.apk DungeonWidget-v1.0.31.apk
+          cp app/build/outputs/apk/release/app-release.apk DungeonWidget-v1.0.32.apk
       - name: Publish direct APK
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view v1.0.31 >/dev/null 2>&1 && gh release delete v1.0.31 --yes || true
-          gh release create v1.0.31 DungeonWidget-v1.0.31.apk --title "Dungeon Widget v1.0.31" --notes "Improve hero combat: weapon grips anchored to hands, directional sword/axe/hammer/dagger/bow/staff silhouettes, timed windup-strike-recovery and shield guard. Existing GLB animations, save files, landscape scene and home widget retained."
+          gh release view v1.0.32 >/dev/null 2>&1 && gh release delete v1.0.32 --yes || true
+          gh release create v1.0.32 DungeonWidget-v1.0.32.apk --title "Dungeon Widget v1.0.32" --notes "Live update UI with byte-accurate APK download and Android installer staging bars, honest indeterminate system-install phase; visible amber ripple and press feedback on game controls and inventory. Existing saved progress and home widget preserved."

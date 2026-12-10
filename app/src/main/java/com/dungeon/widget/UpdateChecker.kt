@@ -46,6 +46,46 @@ object UpdateChecker {
     private var foreground:WeakReference<Activity>?=null
     private var systemConfirmation:Intent?=null
 
+    /**
+     * Real byte-based progress for APK transfer and PackageInstaller staging.
+     * Android's final package installation is asynchronous and does not
+     * guarantee a percentage; that phase is explicitly indeterminate.
+     */
+    data class ProgressState(
+        val version:String,
+        val stage:String,
+        val detail:String,
+        val downloadPercent:Int=0,
+        val installPercent:Int=0,
+        val downloadIndeterminate:Boolean=false,
+        val installIndeterminate:Boolean=false,
+        val updatedAt:Long=System.currentTimeMillis()
+    )
+    @Volatile private var liveProgress:ProgressState?=null
+    private fun report(version:String,stage:String,detail:String,
+        download:Int=0,install:Int=0,
+        downloading:Boolean=false,installingNow:Boolean=false){
+        liveProgress=ProgressState(version,stage,detail,
+            download.coerceIn(0,100),install.coerceIn(0,100),
+            downloading,installingNow)
+    }
+    fun progress(ctx:Context):ProgressState?{
+        val state=liveProgress
+        if(state!=null){
+            if(state.stage in setOf("current","success","error") &&
+                System.currentTimeMillis()-state.updatedAt>12_000L){
+                if(liveProgress===state)liveProgress=null
+                return null
+            }
+            return state
+        }
+        // The app may return from system permission UI or process recreation.
+        val p=prefs(ctx)
+        val version=p.getString("pending_version",null)?:return null
+        return ProgressState(version,"ready",status(ctx),100,0,
+            false,false)
+    }
+
     private fun prefs(ctx:Context)=
         ctx.getSharedPreferences(PREFS,Context.MODE_PRIVATE)
 
@@ -132,6 +172,8 @@ object UpdateChecker {
         if(!checking.compareAndSet(false,true)){
             done();return
         }
+        report("","checking","Проверяем новые версии на GitHub",
+            downloading=true)
         Thread{
             try{
                 val connection=URL(RELEASE_API).openConnection() as HttpURLConnection
@@ -150,6 +192,8 @@ object UpdateChecker {
                     .versionName?:"0.0.0"
                 p.edit().putLong("last_check",System.currentTimeMillis()).apply()
                 if(compareVersions(latest,current)<=0){
+                    report(current,"current","Установлена актуальная версия $current",
+                        100,100)
                     if(manual)message(activity,"Установлена актуальная версия $current")
                     return@Thread
                 }
@@ -172,10 +216,13 @@ object UpdateChecker {
                 if(!assetUrl.startsWith(ASSET_ROOT+"v$latest/"))
                     throw SecurityException("Неизвестный адрес обновления")
                 val apk=File(ctx.cacheDir,"DungeonWidget-v$latest.apk")
+                report(latest,"download","Загрузка APK",0,0,downloading=true)
                 if(!verified(ctx,apk)){
                     apk.delete()
-                    download(assetUrl,apk)
+                    download(assetUrl,apk,latest)
                 }
+                report(latest,"verify","Проверяем подпись и целостность APK",
+                    100,0)
                 if(!verified(ctx,apk)){
                     apk.delete()
                     throw SecurityException("APK не совпадает с подписью игры")
@@ -189,6 +236,8 @@ object UpdateChecker {
                 p.edit().putString("pending_version",latest)
                     .putString("last_status","Обновление $latest скачано")
                     .apply()
+                report(latest,"ready","APK проверен, готовим установку",
+                    100,0)
                 message(activity,"Обновление $latest скачано. Подготавливаем установку.")
                 if(activity!=null){
                     main.post{
@@ -207,6 +256,7 @@ object UpdateChecker {
                         install(ctx,apk,latest,false)
                     }catch(_:Exception){
                         installing.set(false)
+                        report(latest,"error","Не удалось начать установку",100,0)
                         p.edit().putBoolean("retry_confirmation",true)
                             .putString("last_status",
                                 "Открой игру для подтверждения установки")
@@ -214,6 +264,8 @@ object UpdateChecker {
                     }
                 }
             }catch(e:Exception){
+                report(liveProgress?.version?:"","error",
+                    "Ошибка обновления: "+(e.message?:"ошибка сети").take(110))
                 if(manual)message(activity,
                     "Не удалось обновиться: "+(e.message?:"ошибка сети"))
             }finally{
@@ -223,7 +275,7 @@ object UpdateChecker {
         }.start()
     }
 
-    private fun download(url:String,destination:File){
+    private fun download(url:String,destination:File,version:String){
         val tmp=File(destination.parentFile,"dungeon-update.tmp")
         tmp.delete()
         val c=URL(url).openConnection() as HttpURLConnection
@@ -237,6 +289,11 @@ object UpdateChecker {
             if(c.contentLengthLong>MAX_APK)
                 throw IllegalStateException("Файл превышает допустимый размер")
             var total=0L
+            val expected=c.contentLengthLong
+            var lastPercent=-1
+            var lastUnknownAt=0L
+            if(expected<=0L)report(version,"download",
+                "Загрузка APK — размер пока неизвестен",downloading=true)
             c.inputStream.use{source->
                 tmp.outputStream().use{target->
                     val buffer=ByteArray(32*1024)
@@ -247,6 +304,19 @@ object UpdateChecker {
                         if(total>MAX_APK)
                             throw IllegalStateException("Слишком большой APK")
                         target.write(buffer,0,n)
+                        if(expected>0L){
+                            val pct=((total*100L)/expected).toInt().coerceIn(0,100)
+                            if(pct!=lastPercent){
+                                lastPercent=pct
+                                report(version,"download","Скачано $pct%",
+                                    pct,0)
+                            }
+                        }else if(System.currentTimeMillis()-lastUnknownAt>250L){
+                            lastUnknownAt=System.currentTimeMillis()
+                            report(version,"download",
+                                "Скачано "+(total/1024L)+" КБ",
+                                downloading=true)
+                        }
                     }
                 }
             }
@@ -299,6 +369,7 @@ object UpdateChecker {
         val version=p.getString("pending_version",null)?:return
         val apk=File(ctx.cacheDir,"DungeonWidget-v$version.apk")
         if(!verified(ctx,apk)){
+            report(version,"error","Проверка APK не пройдена",100,0)
             p.edit().remove("pending_version")
                 .remove("retry_confirmation")
                 .remove("manual_retry_required").apply()
@@ -306,6 +377,7 @@ object UpdateChecker {
             return
         }
         if(!activity.packageManager.canRequestPackageInstalls()){
+            report(version,"ready","Требуется разрешение установки Android",100,0)
             if(showPermission && !permissionDialogOpen){
                 permissionDialogOpen=true
                 AlertDialog.Builder(activity)
@@ -340,10 +412,14 @@ object UpdateChecker {
         p.edit().putBoolean("manual_retry_required",false)
             .putString("last_status","Установка $version запущена")
             .apply()
+        report(version,"staging","Подготавливаем установку APK",100,0)
         Thread{
             try{install(ctx,apk,version,requireConfirmation)}
             catch(e:Exception){
                 installing.set(false)
+                report(version,"error",
+                    "Ошибка установки: "+(e.message?:"неизвестно").take(110),
+                    100,0)
                 p.edit().putBoolean("retry_confirmation",true)
                     .putBoolean("manual_retry_required",true)
                     .putString("last_status","Не удалось установить $version")
@@ -367,12 +443,35 @@ object UpdateChecker {
                 else PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
         }
         val id=manager.createSession(params)
+        report(version,"staging","Передаём APK установщику Android",100,0)
         try{
             manager.openSession(id).use{session->
                 session.openWrite("base.apk",0,apk.length()).use{stream->
-                    apk.inputStream().use{it.copyTo(stream)}
+                    apk.inputStream().use{source->
+                        val totalBytes=apk.length().coerceAtLeast(1L)
+                        val buffer=ByteArray(32*1024)
+                        var written=0L
+                        var lastPercent=-1
+                        while(true){
+                            val n=source.read(buffer)
+                            if(n<0)break
+                            stream.write(buffer,0,n)
+                            written+=n
+                            val pct=(written*100L/totalBytes).toInt()
+                                .coerceIn(0,100)
+                            if(pct!=lastPercent){
+                                lastPercent=pct
+                                session.setStagingProgress(pct/100f)
+                                report(version,"staging",
+                                    "Подготовка APK: $pct%",100,pct)
+                            }
+                        }
+                    }
                     session.fsync(stream)
                 }
+                report(version,"installing",
+                    "Android устанавливает обновление",100,100,
+                    installingNow=true)
                 val intent=Intent(ctx,UpdateInstallReceiver::class.java).apply{
                     action="com.dungeon.widget.INSTALL_RESULT"
                     putExtra("target_version",version)
@@ -403,6 +502,9 @@ object UpdateChecker {
                 // Otherwise onResume could submit the same APK a second time.
                 p.edit().putString("last_status",
                     "Android ожидает подтверждения установки").apply()
+                report(version,"confirmation",
+                    "Подтверди установку в системном окне Android",
+                    100,100,installingNow=true)
                 if(confirmation!=null){
                     val activity=foreground?.get()
                     if(activity!=null&&!activity.isFinishing){
@@ -418,6 +520,7 @@ object UpdateChecker {
                 }
             }
             PackageInstaller.STATUS_SUCCESS->{
+                report(version,"success","Версия $version установлена",100,100)
                 installing.set(false)
                 systemConfirmation=null
                 p.edit().remove("pending_version")
@@ -434,6 +537,10 @@ object UpdateChecker {
                 val activity=foreground?.get()
                 val aborted=status==PackageInstaller.STATUS_FAILURE_ABORTED
                 val canRetry=aborted && !wasConfirmed && version.isNotEmpty()
+                report(version,if(canRetry)"ready" else "error",
+                    if(canRetry)"Android запрашивает повторное подтверждение"
+                    else "Ошибка установки: "+reason.take(110),
+                    100,0)
                 p.edit().putBoolean("retry_confirmation",true)
                     .putBoolean("manual_retry_required",!canRetry)
                     .putString("last_status",

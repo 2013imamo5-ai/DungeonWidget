@@ -29,6 +29,8 @@ class MainActivity:Activity(){
     private lateinit var header:TextView
     private lateinit var headline:TextView
     private lateinit var scene:ImageView
+    private lateinit var updateProgress:UpdateProgressPanel
+    private var fullscreenUpdateProgress:UpdateProgressPanel?=null
     private lateinit var narration:TextView
     private lateinit var tabs:LinearLayout
     private lateinit var body:LinearLayout
@@ -95,7 +97,10 @@ class MainActivity:Activity(){
             background=background(if(tint)0xFF48543C.toInt() else 0xFF2B3646.toInt(),
                 if(tint)0xFF8A9B66.toInt() else 0xFF47576B.toInt(),12)
             alpha=if(enabled)1f else 0.5f
-            if(enabled)setOnClickListener{fn()}
+            if(enabled){
+                setOnClickListener{fn()}
+                PressFeedback.attach(this,12)
+            }
         }
         parent.addView(v,LinearLayout.LayoutParams(-1,-2).apply{topMargin=dp(5)})
         return v
@@ -110,6 +115,7 @@ class MainActivity:Activity(){
             setPadding(dp(6),dp(10),dp(6),dp(10))
             background=background(0xFF2B3646.toInt(),0xFF465269.toInt(),9)
             setOnClickListener{fn()}
+            PressFeedback.attach(this,9)
         }
         parent.addView(v,LinearLayout.LayoutParams(0,-2,1f).apply{marginEnd=dp(5)})
     }
@@ -141,6 +147,9 @@ class MainActivity:Activity(){
                 }
                 if(now-lastPageRefresh>=9000L)refreshPage()
             }
+            val updateState=UpdateChecker.progress(this@MainActivity)
+            updateProgress.render(updateState)
+            fullscreenUpdateProgress?.render(updateState)
             val age=(now-roomEnteredAt).coerceAtLeast(0).coerceAtMost(2000).toInt()
             if(age>=750)previousRoomFrame=null
             val clearGraphics=GameArtLibrary.smoothGraphics(this@MainActivity)
@@ -196,10 +205,16 @@ class MainActivity:Activity(){
         root.addView(header)
         headline=text("",19f,ivory,true).apply{setPadding(dp(3),dp(2),dp(3),dp(8))}
         root.addView(headline)
+        updateProgress=UpdateProgressPanel(this)
+        root.addView(updateProgress,LinearLayout.LayoutParams(-1,-2).apply{
+            bottomMargin=dp(4)
+        })
+        updateProgress.render(UpdateChecker.progress(this))
         scene=ImageView(this).apply{
             scaleType=ImageView.ScaleType.FIT_XY
             background=background(0xFF101720.toInt(),0xFF746952.toInt(),13)
             setOnClickListener{showFullscreen()}
+            PressFeedback.attach(this,13)
         }
         root.addView(scene,LinearLayout.LayoutParams(-1,dp(265)))
         narration=text("",13f,muted).apply{gravity=Gravity.CENTER;maxLines=2;minLines=2}
@@ -278,6 +293,12 @@ class MainActivity:Activity(){
             setPadding(0,dp(9),0,dp(10))
         }
         controls.addView(label,LinearLayout.LayoutParams(-1,-2))
+        val progress=UpdateProgressPanel(this)
+        controls.addView(progress,LinearLayout.LayoutParams(-1,-2).apply{
+            bottomMargin=dp(5)
+        })
+        fullscreenUpdateProgress=progress
+        progress.render(UpdateChecker.progress(this))
         val pause=action(controls,if(state.paused)"▶ ПРОДОЛЖИТЬ" else "⏸ ПАУЗА"){
             change{DungeonGame.toggle(this@MainActivity)}
         }
@@ -292,6 +313,7 @@ class MainActivity:Activity(){
             fullscreenLabel=null
             fullscreenPause=null
             fullscreenPotion=null
+            fullscreenUpdateProgress=null
             val restore=fullscreenPreviousOrientation
             fullscreenPreviousOrientation=null
             if(restore!=null)requestedOrientation=restore
@@ -349,6 +371,7 @@ class MainActivity:Activity(){
                 background=background(if(active)0xFF354052.toInt() else panel,
                     if(active)0xFFAE8657.toInt() else 0xFF384353.toInt(),10)
                 setOnClickListener{switchPage(idx)}
+                PressFeedback.attach(this,10)
             }
             tabs.addView(view,LinearLayout.LayoutParams(0,-1,1f).apply{marginEnd=dp(3)})
         }
@@ -398,6 +421,7 @@ class MainActivity:Activity(){
             setPadding(dp(10),dp(12),dp(10),dp(12))
             background=background(0xFF2D3A4A.toInt(),0xFFB58A53.toInt(),12)
             setOnClickListener{change{DungeonGame.toggle(this@MainActivity)}}
+            PressFeedback.attach(this,12)
         }
         pauseControl=pause
         controls.addView(pause,LinearLayout.LayoutParams(0,-2,1f).apply{
@@ -415,6 +439,7 @@ class MainActivity:Activity(){
                     change{DungeonGame.usePotion(this@MainActivity)}
                 }
             }
+            PressFeedback.attach(this,12)
         }
         potionControl=potion
         controls.addView(potion,LinearLayout.LayoutParams(0,-2,1f).apply{
@@ -472,6 +497,7 @@ class MainActivity:Activity(){
                         background=background(0xFF283546.toInt(),
                             gear?.let{PixelGearIcon.rarityColor(it.rarity)}
                                 ?:0xFF465569.toInt(),10)
+                        PressFeedback.attach(this,10)
                         setOnClickListener{
                             if(gear!=null)showGearInfo(slot,gear)
                             else{
@@ -846,6 +872,10 @@ class MainActivity:Activity(){
                 packageManager.getPackageInfo(packageName,0).versionName
                 ?: "неизвестна"),13f,muted)
             addLine(this,"Состояние: "+UpdateChecker.status(this@MainActivity),
+                12f,muted)
+            addLine(this,"Во время обновления полосы загрузки и установки "+
+                "появятся над игровым окном. После передачи APK Android "+
+                "покажет ожидание завершения, а не выдуманные проценты.",
                 12f,muted)
             if(UpdateChecker.hasPending(this@MainActivity)){
                 action(this,"ПОВТОРИТЬ УСТАНОВКУ С ПОДТВЕРЖДЕНИЕМ"){

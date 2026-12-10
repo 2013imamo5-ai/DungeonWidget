@@ -87,6 +87,7 @@ class InventoryActivity:Activity(){
             background=round(if(chosen)0xFF3A4554.toInt() else 0xFF2C3747.toInt(),
                 if(chosen)gold else 0xFF435163.toInt(),10)
             setOnClickListener{onClick()}
+            PressFeedback.attach(this,10)
         }
         val params=if(weight>0f)LinearLayout.LayoutParams(0,-2,weight)
             else LinearLayout.LayoutParams(-1,-2)
@@ -128,6 +129,7 @@ class InventoryActivity:Activity(){
             scaleType=ImageView.ScaleType.FIT_XY
             background=round(0xFF0D1723.toInt(),0xFF655741.toInt(),10)
             setOnClickListener{finish()}
+            PressFeedback.attach(this,10)
         }
         // Same visible dungeon viewport height as the expedition tab.
         root.addView(gamePreview,LinearLayout.LayoutParams(-1,dp(265)).apply{
@@ -237,6 +239,7 @@ class InventoryActivity:Activity(){
                         background=round(0xFF263244.toInt(),PixelGearIcon.rarityColor(item.rarity),9)
                         setPadding(dp(2),dp(5),dp(2),dp(5))
                         setOnClickListener{showItem(item.id)}
+                        PressFeedback.attach(this,9)
                     }
                     line.addView(tile,LinearLayout.LayoutParams(0,dp(106),1f).apply{
                         marginEnd=dp(4);bottomMargin=dp(4)
@@ -308,6 +311,7 @@ class InventoryActivity:Activity(){
                             else if(item==null)0xFF566275.toInt()
                             else PixelGearIcon.rarityColor(item.rarity))
                         setPadding(dp(4),dp(8),dp(4),dp(8))
+                        PressFeedback.attach(this,10)
                         setOnClickListener{
                             focusedSlot=slot
                             selectedEquipmentSlot=slot
