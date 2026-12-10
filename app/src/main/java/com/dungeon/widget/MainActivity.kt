@@ -29,8 +29,9 @@ class MainActivity:Activity(){
     private lateinit var header:TextView
     private lateinit var headline:TextView
     private lateinit var scene:ImageView
-    private lateinit var updateProgress:UpdateProgressPanel
-    private var fullscreenUpdateProgress:UpdateProgressPanel?=null
+    // The updater panel belongs to Settings, next to its controls.
+    // Other game tabs and the landscape dungeon stay uncluttered.
+    private var updateProgress:UpdateProgressPanel?=null
     private lateinit var narration:TextView
     private lateinit var tabs:LinearLayout
     private lateinit var body:LinearLayout
@@ -148,8 +149,7 @@ class MainActivity:Activity(){
                 if(now-lastPageRefresh>=9000L)refreshPage()
             }
             val updateState=UpdateChecker.progress(this@MainActivity)
-            updateProgress.render(updateState)
-            fullscreenUpdateProgress?.render(updateState)
+            updateProgress?.render(updateState)
             val age=(now-roomEnteredAt).coerceAtLeast(0).coerceAtMost(2000).toInt()
             if(age>=750)previousRoomFrame=null
             val clearGraphics=GameArtLibrary.smoothGraphics(this@MainActivity)
@@ -205,11 +205,6 @@ class MainActivity:Activity(){
         root.addView(header)
         headline=text("",19f,ivory,true).apply{setPadding(dp(3),dp(2),dp(3),dp(8))}
         root.addView(headline)
-        updateProgress=UpdateProgressPanel(this)
-        root.addView(updateProgress,LinearLayout.LayoutParams(-1,-2).apply{
-            bottomMargin=dp(4)
-        })
-        updateProgress.render(UpdateChecker.progress(this))
         scene=ImageView(this).apply{
             scaleType=ImageView.ScaleType.FIT_XY
             background=background(0xFF101720.toInt(),0xFF746952.toInt(),13)
@@ -293,12 +288,6 @@ class MainActivity:Activity(){
             setPadding(0,dp(9),0,dp(10))
         }
         controls.addView(label,LinearLayout.LayoutParams(-1,-2))
-        val progress=UpdateProgressPanel(this)
-        controls.addView(progress,LinearLayout.LayoutParams(-1,-2).apply{
-            bottomMargin=dp(5)
-        })
-        fullscreenUpdateProgress=progress
-        progress.render(UpdateChecker.progress(this))
         val pause=action(controls,if(state.paused)"▶ ПРОДОЛЖИТЬ" else "⏸ ПАУЗА"){
             change{DungeonGame.toggle(this@MainActivity)}
         }
@@ -313,7 +302,6 @@ class MainActivity:Activity(){
             fullscreenLabel=null
             fullscreenPause=null
             fullscreenPotion=null
-            fullscreenUpdateProgress=null
             val restore=fullscreenPreviousOrientation
             fullscreenPreviousOrientation=null
             if(restore!=null)requestedOrientation=restore
@@ -395,6 +383,7 @@ class MainActivity:Activity(){
         if(!::body.isInitialized)return
         lastPageRefresh=System.currentTimeMillis()
         body.removeAllViews()
+        updateProgress=null
         expeditionStatsView=null
         pauseControl=null
         potionControl=null
@@ -873,10 +862,6 @@ class MainActivity:Activity(){
                 ?: "неизвестна"),13f,muted)
             addLine(this,"Состояние: "+UpdateChecker.status(this@MainActivity),
                 12f,muted)
-            addLine(this,"Во время обновления полосы загрузки и установки "+
-                "появятся над игровым окном. После передачи APK Android "+
-                "покажет ожидание завершения, а не выдуманные проценты.",
-                12f,muted)
             if(UpdateChecker.hasPending(this@MainActivity)){
                 action(this,"ПОВТОРИТЬ УСТАНОВКУ С ПОДТВЕРЖДЕНИЕМ"){
                     UpdateChecker.retryPending(this@MainActivity)
@@ -891,7 +876,17 @@ class MainActivity:Activity(){
             }
             action(this,"ПРОВЕРИТЬ И ОБНОВИТЬ СЕЙЧАС"){
                 UpdateChecker.check(this@MainActivity,true)
+                updateProgress?.render(UpdateChecker.progress(this@MainActivity))
             }
+            // Show transfer/installation information exactly where the
+            // update buttons are; nothing is overlaid on the game viewport.
+            val progress=UpdateProgressPanel(this@MainActivity)
+            updateProgress=progress
+            addView(progress,LinearLayout.LayoutParams(-1,-2).apply{
+                topMargin=dp(8)
+                bottomMargin=dp(5)
+            })
+            progress.render(UpdateChecker.progress(this@MainActivity))
             addLine(this,
                 "Если первая установка прервётся, сохранённый APK можно "+
                 "запустить повторно без скачивания. "+

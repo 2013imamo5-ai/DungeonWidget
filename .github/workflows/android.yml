@@ -39,10 +39,10 @@ jobs:
       - name: Build permanently signed APK
         run: |
           gradle --no-daemon :app:assembleRelease
-          cp app/build/outputs/apk/release/app-release.apk DungeonWidget-v1.0.32.apk
+          cp app/build/outputs/apk/release/app-release.apk DungeonWidget-v1.0.33.apk
       - name: Publish direct APK
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view v1.0.32 >/dev/null 2>&1 && gh release delete v1.0.32 --yes || true
-          gh release create v1.0.32 DungeonWidget-v1.0.32.apk --title "Dungeon Widget v1.0.32" --notes "Live update UI with byte-accurate APK download and Android installer staging bars, honest indeterminate system-install phase; visible amber ripple and press feedback on game controls and inventory. Existing saved progress and home widget preserved."
+          gh release view v1.0.33 >/dev/null 2>&1 && gh release delete v1.0.33 --yes || true
+          gh release create v1.0.33 DungeonWidget-v1.0.33.apk --title "Dungeon Widget v1.0.33" --notes "Move update progress and installer status beside the auto-update buttons in Settings; remove bars above dungeon and from fullscreen. Existing progress, tactile buttons, home widget and saves retained."
