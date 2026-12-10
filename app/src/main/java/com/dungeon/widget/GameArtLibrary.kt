@@ -223,12 +223,22 @@ internal object GameArtLibrary {
         val scale=clip.scale*sceneScale
         val left=x-clip.footX*scale
         val top=y+13f-clip.footY*scale
+        // The source GLB has no attack animation. A small full-body weight
+        // transfer plus synchronized hand/weapon motion makes the attack
+        // readable while keeping the imported base character unchanged.
+        val attackAge=if(hitAge in 0..580 && h.lastDamage>0)hitAge else -1
+        val pose=HeroEquipmentVisual.attackPose(attackAge,h.attackVisual)
+        canvas.save()
+        if(pose.active){
+            canvas.rotate(pose.bodyTilt,
+                left+clip.footX*scale,top+clip.footY*scale)
+        }
         canvas.drawBitmap(atlas,src,RectF(left,top,
             left+clip.width*scale,top+clip.height*scale),
             if(smoothEdges)smooth else nearest)
-        // Each equipped slot is drawn above the real synchronized GLB frame.
-        // Changes are visible immediately, without altering saved stats.
-        HeroEquipmentVisual.draw(canvas,h,direction,action,frame,left,top,scale)
+        HeroEquipmentVisual.draw(canvas,h,direction,action,frame,left,top,
+            scale,pose)
+        canvas.restore()
         return true
     }
 
