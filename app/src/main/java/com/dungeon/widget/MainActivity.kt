@@ -3,6 +3,7 @@ package com.dungeon.widget
 import android.app.Activity
 import android.app.Dialog
 import android.app.AlertDialog
+import android.content.pm.ActivityInfo
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -50,6 +51,9 @@ class MainActivity:Activity(){
     private var fullscreenDialog:Dialog?=null
     private var fullscreenView:ImageView?=null
     private var fullscreenLabel:TextView?=null
+    private var fullscreenPause:TextView?=null
+    private var fullscreenPotion:TextView?=null
+    private var fullscreenPreviousOrientation:Int?=null
     private fun dp(n:Int)=(n*resources.displayMetrics.density+0.5f).toInt()
     private val gold get()=Color.rgb(239,197,124)
     private val muted get()=Color.rgb(160,172,187)
@@ -148,8 +152,12 @@ class MainActivity:Activity(){
                         gameArt=GameArtLibrary.enabled(this@MainActivity),
                         highQuality=clearGraphics)).apply{isFilterBitmap=clearGraphics})
                 fullscreenLabel?.text="♥ "+state.hp+"/"+state.maxHp+
-                    "   Уровень "+state.level+"   ·   Этаж "+(if(state.inCamp)0 else state.floor)+
+                    "\nУровень "+state.level+" · Этаж "+(if(state.inCamp)0 else state.floor)+
                     "\n"+state.log
+                fullscreenPause?.text=if(state.paused)"▶ ПРОДОЛЖИТЬ" else "⏸ ПАУЗА"
+                fullscreenPotion?.text="✚ ЗЕЛЬЕ ×"+state.potions
+                fullscreenPotion?.alpha=if(state.potions>0&&state.hp<state.maxHp)
+                    1f else 0.45f
             }else{
                 // One persistent live dungeon viewport across every tab.
                 scene.setImageDrawable(BitmapDrawable(resources,
@@ -227,31 +235,75 @@ class MainActivity:Activity(){
     }
     private fun showFullscreen(){
         if(fullscreenDialog?.isShowing==true)return
+        // The game world is 320×208. Stretching it to a tall portrait frame
+        // would deform characters and props; FIT_CENTER caused huge black
+        // stripes in the old portrait dialog. Show the big view in landscape.
+        val oldOrientation=requestedOrientation
+        fullscreenPreviousOrientation=oldOrientation
         val dialog=Dialog(this,android.R.style.Theme_Black_NoTitleBar_Fullscreen)
         val container=LinearLayout(this).apply{
-            orientation=LinearLayout.VERTICAL
+            orientation=LinearLayout.HORIZONTAL
             setBackgroundColor(base)
-            setPadding(dp(12),dp(24),dp(12),dp(22))
+            setPadding(dp(6),dp(6),dp(6),dp(6))
         }
-        val hint=text("⚔ ЖИВОЕ ПОДЗЕМЕЛЬЕ",20f,gold,true).apply{gravity=Gravity.CENTER}
-        container.addView(hint)
         val big=ImageView(this).apply{
             scaleType=ImageView.ScaleType.FIT_CENTER
-            background=background(0xFF0E1420.toInt(),0xFF735C42.toInt(),12)
+            setBackgroundColor(0xFF0D1520.toInt())
+            adjustViewBounds=false
         }
-        container.addView(big,LinearLayout.LayoutParams(-1,0,1f))
-        val label=text("",16f,ivory,true).apply{
-            gravity=Gravity.CENTER;setPadding(dp(10),dp(20),dp(10),dp(16))
+        container.addView(big,LinearLayout.LayoutParams(0,-1,1f).apply{
+            marginEnd=dp(6)
+        })
+
+        // The controls live BESIDE the aspect-correct game, never above
+        // and below its image. This leaves nearly all of the height for play
+        // and prevents the minimap or hero from being stretched or clipped.
+        val sidebar=ScrollView(this).apply{
+            isFillViewport=false
+            overScrollMode=View.OVER_SCROLL_IF_CONTENT_SCROLLS
+            background=background(0xFF172232.toInt(),0xFF70583F.toInt(),9)
         }
-        container.addView(label)
-        action(container,"✕ ЗАКРЫТЬ БОЛЬШУЮ СЦЕНУ"){dialog.dismiss()}
+        val controls=LinearLayout(this).apply{
+            orientation=LinearLayout.VERTICAL
+            setPadding(dp(8),dp(8),dp(8),dp(8))
+        }
+        sidebar.addView(controls,ScrollView.LayoutParams(-1,-2))
+        container.addView(sidebar,LinearLayout.LayoutParams(dp(160),-1))
+        val hint=text("⚔ ПОДЗЕМЕЛЬЕ",15f,gold,true).apply{
+            gravity=Gravity.CENTER
+        }
+        controls.addView(hint)
+        val label=text("",13f,ivory,true).apply{
+            gravity=Gravity.START
+            setPadding(0,dp(9),0,dp(10))
+        }
+        controls.addView(label,LinearLayout.LayoutParams(-1,-2))
+        val pause=action(controls,if(state.paused)"▶ ПРОДОЛЖИТЬ" else "⏸ ПАУЗА"){
+            change{DungeonGame.toggle(this@MainActivity)}
+        }
+        val potion=action(controls,"✚ ЗЕЛЬЕ ×"+state.potions){
+            change{DungeonGame.usePotion(this@MainActivity)}
+        }
+        action(controls,"✕ ЗАКРЫТЬ СЦЕНУ"){dialog.dismiss()}
         dialog.setContentView(container)
         dialog.setOnDismissListener{
-            fullscreenDialog=null;fullscreenView=null;fullscreenLabel=null
+            fullscreenDialog=null
+            fullscreenView=null
+            fullscreenLabel=null
+            fullscreenPause=null
+            fullscreenPotion=null
+            val restore=fullscreenPreviousOrientation
+            fullscreenPreviousOrientation=null
+            if(restore!=null)requestedOrientation=restore
         }
-        fullscreenDialog=dialog;fullscreenView=big;fullscreenLabel=label
+        fullscreenDialog=dialog
+        fullscreenView=big
+        fullscreenLabel=label
+        fullscreenPause=pause
+        fullscreenPotion=potion
         dialog.show()
         dialog.window?.setLayout(-1,-1)
+        requestedOrientation=ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
     }
     // One source of truth for the expedition stats: avoid stale progress
     // while the scene and narration keep changing every few hundred ms.

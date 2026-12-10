@@ -39,10 +39,10 @@ jobs:
       - name: Build permanently signed APK
         run: |
           gradle --no-daemon :app:assembleRelease
-          cp app/build/outputs/apk/release/app-release.apk DungeonWidget-v1.0.29.apk
+          cp app/build/outputs/apk/release/app-release.apk DungeonWidget-v1.0.30.apk
       - name: Publish direct APK
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view v1.0.29 >/dev/null 2>&1 && gh release delete v1.0.29 --yes || true
-          gh release create v1.0.29 DungeonWidget-v1.0.29.apk --title "Dungeon Widget v1.0.29" --notes "New equipment visuals on the real GLB-derived hero: weapon types, leather/chain/plate/robe, helmet, gloves, boots, amulet and equippable shield. Synchronized 8-way overlay with live inventory changes. Home widget and saves preserved."
+          gh release view v1.0.30 >/dev/null 2>&1 && gh release delete v1.0.30 --yes || true
+          gh release create v1.0.30 DungeonWidget-v1.0.30.apk --title "Dungeon Widget v1.0.30" --notes "Fix big scene layout: landscape fullscreen with aspect-correct gameplay viewport, compact side controls for pause/potion/exit, automatic return to portrait after closing. Widget and saves unchanged."
