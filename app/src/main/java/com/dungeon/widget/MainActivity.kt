@@ -267,7 +267,7 @@ class MainActivity:Activity(){
             orientation=LinearLayout.VERTICAL
             setPadding(dp(8),dp(8),dp(8),dp(8))
         }
-        sidebar.addView(controls,ScrollView.LayoutParams(-1,-2))
+        sidebar.addView(controls,android.widget.FrameLayout.LayoutParams(-1,-2))
         container.addView(sidebar,LinearLayout.LayoutParams(dp(160),-1))
         val hint=text("⚔ ПОДЗЕМЕЛЬЕ",15f,gold,true).apply{
             gravity=Gravity.CENTER
