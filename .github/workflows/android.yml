@@ -39,10 +39,10 @@ jobs:
       - name: Build permanently signed APK
         run: |
           gradle --no-daemon :app:assembleRelease
-          cp app/build/outputs/apk/release/app-release.apk DungeonWidget-v1.0.33.apk
+          cp app/build/outputs/apk/release/app-release.apk DungeonWidget-v1.0.34.apk
       - name: Publish direct APK
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view v1.0.33 >/dev/null 2>&1 && gh release delete v1.0.33 --yes || true
-          gh release create v1.0.33 DungeonWidget-v1.0.33.apk --title "Dungeon Widget v1.0.33" --notes "Move update progress and installer status beside the auto-update buttons in Settings; remove bars above dungeon and from fullscreen. Existing progress, tactile buttons, home widget and saves retained."
+          gh release view v1.0.34 >/dev/null 2>&1 && gh release delete v1.0.34 --yes || true
+          gh release create v1.0.34 DungeonWidget-v1.0.34.apk --title "Dungeon Widget v1.0.34" --notes "Equipment UI polish: correct nine slots and 60-item backpack capacity, preview stat changes, choose ring I or II directly, and protect favorites/set/new loot in bulk salvage confirmation. Dungeon simulation, game scenes, widget, update UI and saves unchanged."

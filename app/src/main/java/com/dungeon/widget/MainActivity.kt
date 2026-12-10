@@ -474,7 +474,9 @@ class MainActivity:Activity(){
         }
         // Compact two-column equipment layout. Tapping a slot jumps to
         // the matching items in the same scrollable tab, not a new activity.
-        card(body,"ЭКИПИРОВАНО · "+state.equipment.size+"/8"){
+        card(body,"ЭКИПИРОВАНО · "+
+            state.equipment.values.count{id->state.gear.any{it.id==id}}+
+            "/"+EquipmentLogic.slots.size){
             EquipmentLogic.slots.chunked(2).forEach{pair->
                 val line=row(this)
                 pair.forEach{slot->
@@ -542,7 +544,7 @@ class MainActivity:Activity(){
                 equipmentFilter="all";refreshPage()
             }
         }
-        card(body,"▤ РЮКЗАК · "+state.gear.size+"/42",
+        card(body,"▤ РЮКЗАК · "+state.gear.size+"/"+state.inventoryLimit,
             "Добыча подбирается автоматически. Нажми «Надеть» или «Разобрать». Два предмета одного комплекта дают бонус +4 к атаке и защите.")
         if(state.gear.isEmpty()){
             card(body,"ПОКА ПУСТО","Продолжай исследовать подземелье: предметы выпадают из врагов и сундуков.")
@@ -566,25 +568,66 @@ class MainActivity:Activity(){
         gearSorted.filter{equipmentFilter=="all" || it.slot==equipmentFilter}.forEach{item->
             val equipped=item.id in state.equipment.values
             val improvement=EquipmentLogic.recommendation(state,item)
-            val star=when(item.rarity){4->"★★★★★";3->"★★★★";2->"★★★";1->"★★";else->"★"}
-            val slot=when(item.slot){"weapon"->"⚔ Оружие";"armor"->"⛨ Броня";"ring"->"◈ Кольцо";else->"✧ Амулет"}
+            val star="★".repeat(item.rarity+1)
+            val slot=EquipmentLogic.icon(item.slot)+" "+EquipmentLogic.label(item.slot)
+            val ringTarget=if(item.slot=="ring" &&
+                EquipmentLogic.improvement(state,item,"ring2")>
+                EquipmentLogic.improvement(state,item,"ring"))"ring2" else item.slot
+            val delta=EquipmentLogic.preview(state,item,ringTarget=="ring2")
+            fun signed(n:Int):String=if(n>0)"+"+n else ""+n
+            val differences=listOf(
+                "⚔"+signed(delta.attack),
+                "⛨"+signed(delta.defense),
+                "♥"+signed(delta.health),
+                "✦"+signed(delta.crit),
+                "◇"+signed(delta.dodge),
+                "☘"+signed(delta.regeneration))
+            val hasDifference=listOf(delta.attack,delta.defense,delta.health,
+                delta.crit,delta.dodge,delta.regeneration).any{it!=0}
             card(body,(if(equipped)"✓ " else if(improvement>0)"↑ " else if(improvement<0)"↓ " else "• ")+star+"  "+item.name,
                 slot+" · "+DungeonGame.rarityName(item.rarity)+
                     " · сила "+item.power+" · "+item.trait+
                     (if(item.set>0)" · комплект "+item.set else "")+
-                    (if(equipped)" · НАДЕТО" else if(improvement>0)" · УЛУЧШЕНИЕ" else " · без усиления")){
-                if(equipped)addLine(this,"✓ НАДЕТО",12f,0xFF9CD6AB.toInt(),true)
-                else{
+                    (if(equipped)" · НАДЕТО" else if(improvement>4)" · УЛУЧШЕНИЕ" else " · сравни с надетым")){
+                if(equipped){
+                    addLine(this,"✓ НАДЕТО",12f,0xFF9CD6AB.toInt(),true)
+                }else{
+                    addLine(this,
+                        "Изменение характеристик: "+
+                        (if(hasDifference)differences.joinToString("   ") else "без изменения"),
+                        12f,if(improvement>0)0xFF9CD6AB.toInt()
+                            else if(improvement<0)0xFFF0A3A3.toInt() else muted)
                     val buttons=row(this)
-                    mini(buttons,"НАДЕТЬ"){change{DungeonGame.equip(this@MainActivity,item.id)}}
-                    mini(buttons,"РАЗОБРАТЬ"){change{DungeonGame.salvage(this@MainActivity,item.id)}}
+                    if(item.slot=="ring"){
+                        mini(buttons,"НАДЕТЬ I"){change{
+                            DungeonGame.equip(this@MainActivity,item.id,false)
+                        }}
+                        mini(buttons,"НАДЕТЬ II"){change{
+                            DungeonGame.equip(this@MainActivity,item.id,true)
+                        }}
+                    }else{
+                        mini(buttons,"НАДЕТЬ"){change{
+                            DungeonGame.equip(this@MainActivity,item.id)
+                        }}
+                        if(EquipmentLogic.canSalvage(state,item)){
+                            mini(buttons,"РАЗОБРАТЬ"){change{
+                                DungeonGame.salvage(this@MainActivity,item.id)
+                            }}
+                        }
+                    }
+                    if(item.slot=="ring" && EquipmentLogic.canSalvage(state,item)){
+                        val misc=row(this)
+                        mini(misc,"РАЗОБРАТЬ"){change{
+                            DungeonGame.salvage(this@MainActivity,item.id)
+                        }}
+                    }
                 }
             }
         }
     }
     private fun confirmSalvage(maxRarity:Int){
         val items=state.gear.filter{
-            it.rarity<=maxRarity && !state.equipment.values.contains(it.id)
+            it.rarity<=maxRarity && EquipmentLogic.canSalvage(state,it)
         }
         if(items.isEmpty()){
             Toast.makeText(this,"Подходящих предметов нет",Toast.LENGTH_SHORT).show()
@@ -592,8 +635,10 @@ class MainActivity:Activity(){
         }
         AlertDialog.Builder(this)
             .setTitle("Разобрать "+items.size+" предметов?")
-            .setMessage("Будут разобраны только ненадетые предметы до "+
-                (maxRarity+1)+" звёзд включительно. Отменить действие нельзя.")
+            .setMessage("Будут разобраны только незащищённые, ненадетые "+
+                "предметы до "+(maxRarity+1)+" звёзд включительно. "+
+                "Избранные, комплектные и новые находки сохранятся. "+
+                "Отменить действие нельзя.")
             .setPositiveButton("РАЗОБРАТЬ"){_,_->
                 change{DungeonGame.salvageWeak(this@MainActivity,maxRarity)}
             }
