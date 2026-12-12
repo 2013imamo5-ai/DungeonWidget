@@ -188,7 +188,8 @@ object DungeonScene {
                     EnemyVisuals.transform(c,ex,ey,pose)
                     enemy(c,ex,ey,h,frame,accent,e.kind=="boss",displayName)
                     EnemyVisuals.details(c,ex,ey,pose,h.biomeId,now)
-                    c.restore()
+                    if(corpse)c.restore() // close the temporary fading layer
+                    c.restore() // restore the encounter's base transform
                     EnemyVisuals.effects(c,ex+recoil.first,ey+recoil.second,
                         pose,isActive&&h.enemyWarning)
                     if(isActive){
