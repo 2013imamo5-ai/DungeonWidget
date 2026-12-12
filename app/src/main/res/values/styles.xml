@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="DungeonGothicTheme" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#0B0E16</item>
+        <item name="android:colorAccent">#E0B784</item>
+        <item name="android:colorBackground">#191721</item>
+        <item name="android:colorForeground">#F2E5D3</item>
+        <item name="android:textColorPrimary">#F2E5D3</item>
+        <item name="android:textColorSecondary">#B4A7A7</item>
+        <item name="android:fontFamily">serif</item>
+        <item name="android:statusBarColor">#0B0E16</item>
+        <item name="android:navigationBarColor">#0B0E16</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>

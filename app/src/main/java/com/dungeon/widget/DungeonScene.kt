@@ -522,34 +522,51 @@ object DungeonScene {
         }
         c.restore()
     }
+    private fun hudFrame(c:Canvas,x:Float,y:Float,w:Float,h:Float){
+        block(c,x,y,w,h,0xF014111B.toInt())
+        val edge=0xFF95704D.toInt()
+        block(c,x+2f,y,w-4f,1f,edge)
+        block(c,x+2f,y+h-1f,w-4f,1f,edge)
+        block(c,x,y+2f,1f,h-4f,edge)
+        block(c,x+w-1f,y+2f,1f,h-4f,edge)
+        for(dx in listOf(1f,w-5f))for(dy in listOf(1f,h-5f)){
+            block(c,x+dx,y+dy,4f,1f,0xFFD9AC77.toInt())
+            block(c,x+dx,y+dy,1f,4f,0xFFD9AC77.toInt())
+            block(c,x+dx+2f,y+dy+2f,1f,1f,edge)
+        }
+    }
+    private fun hudText(c:Canvas,s:String,x:Float,y:Float,size:Float,col:Int){
+        p.color=col;p.textSize=size;p.typeface=GothicTheme.font(true)
+        p.isAntiAlias=true;c.drawText(s,x,y,p);p.isAntiAlias=false
+    }
     private fun drawHud(c:Canvas,room:RoomLayout,h:HeroState,
         accent:Int,heroScreenX:Float,heroScreenY:Float,
         enemyScreenX:Float,enemyScreenY:Float,combat:Boolean,
         now:Long,motion:DungeonMotion?){
         // A condensed, high-contrast HUD, set over the real dungeon view.
-        block(c,5f,4f,145f,40f,0xED13202E.toInt())
-        block(c,153f,4f,162f,40f,0xED13202E.toInt())
-        block(c,5f,4f,310f,2f,0xFF6A7785.toInt())
+        hudFrame(c,5f,4f,145f,40f)
+        hudFrame(c,153f,4f,162f,40f)
 
-        txt(c,"HP",12f,19f,11f,0xFFEEDAAE.toInt())
-        txt(c,h.hp.toString()+"/"+h.maxHp,35f,19f,12f,
+        hudText(c,"HP",12f,19f,11f,0xFFEEDAAE.toInt())
+        hudText(c,h.hp.toString()+"/"+h.maxHp,35f,19f,12f,
             0xFFF2F0E9.toInt())
-        block(c,12f,24f,130f,6f,0xFF533C4C.toInt())
+        block(c,11f,23f,132f,8f,0xFF98704F.toInt())
+        block(c,12f,24f,130f,6f,0xFF301924.toInt())
         val hpWidth=130f*h.hp.coerceIn(0,h.maxHp.coerceAtLeast(1))/
             h.maxHp.coerceAtLeast(1)
         block(c,12f,24f,hpWidth,6f,when{
-            h.hp*100<h.maxHp*30->0xFFF07379.toInt()
-            h.hp*100<h.maxHp*60->0xFFF0BA6C.toInt()
-            else->0xFF6DCA92.toInt()
+            h.hp*100<h.maxHp*30->0xFFD9585F.toInt()
+            h.hp*100<h.maxHp*60->0xFFB73D4B.toInt()
+            else->0xFF972D46.toInt()
         })
-        txt(c,"НАВЫК",12f,39f,9f,0xFFEBCF96.toInt())
+        hudText(c,"НАВЫК",12f,39f,9f,0xFFEBCF96.toInt())
         for(i in 0..3){
             block(c,58f+i*20f,33f,17f,7f,
-                if(i<h.abilityMeter)accent else 0xFF4B5966.toInt())
+                if(i<h.abilityMeter)accent else 0xFF453442.toInt())
         }
-        txt(c,"УР. "+h.level,160f,20f,11f,0xFFF0E8D9.toInt())
-        txt(c,"◈ "+h.gems,229f,20f,10f,0xFFCFD8F6.toInt())
-        txt(c,"◉ "+h.gold,160f,37f,12f,0xFFE9C77F.toInt())
+        hudText(c,"УР. "+h.level,160f,20f,11f,0xFFF0E8D9.toInt())
+        hudText(c,"◈ "+h.gems,229f,20f,10f,0xFFCFD8F6.toInt())
+        hudText(c,"◉ "+h.gold,160f,37f,12f,0xFFE9C77F.toInt())
         // Adaptive tactical minimap relocates away from the hero and
         // the encounter target. It never covers the top status panels.
         val corner=motion?.mapCorner(heroScreenX,heroScreenY,
@@ -561,14 +578,13 @@ object DungeonScene {
         val y0=mapTop+13f
         val tile=3.5f
         c.saveLayerAlpha(mapLeft,mapTop,mapLeft+91f,mapTop+60f,245)
-        block(c,mapLeft,mapTop,91f,60f,0xF5121F2E.toInt())
-        block(c,mapLeft,mapTop,91f,2f,0xFF718097.toInt())
+        hudFrame(c,mapLeft,mapTop,91f,60f)
         for(y in 0 until DungeonMap.HEIGHT)for(x in 0 until DungeonMap.WIDTH){
             if(DungeonExploration.seen(h,x,y)&&room.isFloor(x,y)){
                 val lit=DungeonExploration.visible(room,
                     Tile(h.exploreX,h.exploreY),Tile(x,y))
                 block(c,x0+x*tile,y0+y*tile,tile,tile,
-                    if(lit)0xFFB5C4D6.toInt() else 0xFF586B7E.toInt())
+                    if(lit)0xFFAB9C98.toInt() else 0xFF594E56.toInt())
             }
         }
         for(e in room.events){
@@ -587,7 +603,7 @@ object DungeonScene {
         block(c,markerX-2f,markerY-2f,8f,8f,0xFF0E1724.toInt())
         block(c,markerX,markerY,5f,5f,accent)
         val percent=DungeonExploration.exploredPercent(h,room)
-        txt(c,"КАРТА "+percent+"%",mapLeft+4f,mapTop+9f,8f,
+        hudText(c,"КАРТА "+percent+"%",mapLeft+4f,mapTop+9f,8f,
             0xFFD6E0E9.toInt())
         c.restore()
     }

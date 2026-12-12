@@ -58,18 +58,19 @@ class MainActivity:Activity(){
     private var fullscreenPotion:TextView?=null
     private var fullscreenPreviousOrientation:Int?=null
     private fun dp(n:Int)=(n*resources.displayMetrics.density+0.5f).toInt()
-    private val gold get()=Color.rgb(239,197,124)
-    private val muted get()=Color.rgb(160,172,187)
-    private val ivory get()=Color.rgb(237,234,225)
-    private val panel get()=when(state.theme){1->0xFF0F1926.toInt();2->0xFF1A2C2B.toInt();else->0xFF202938.toInt()}
-    private val base get()=when(state.theme){1->0xFF0B1019.toInt();2->0xFF102322.toInt();else->0xFF111925.toInt()}
-    private fun background(bg:Int=panel,stroke:Int=0xFF3D4A5A.toInt(),radius:Int=16)=GradientDrawable().apply{
-        setColor(bg);cornerRadius=dp(radius).toFloat();setStroke(dp(1),stroke)
-    }
+    private val gold get()=GothicTheme.gold
+    private val muted get()=GothicTheme.muted
+    private val ivory get()=GothicTheme.ivory
+    private val panel get()=when(state.theme){1->0xFF15151F.toInt();2->0xFF1B211D.toInt();else->GothicTheme.panel}
+    private val base get()=when(state.theme){1->0xFF090B13.toInt();2->0xFF111913.toInt();else->GothicTheme.ink}
+    private var appliedTheme=-1
+    private fun background(bg:Int=panel,stroke:Int=GothicTheme.bronze,radius:Int=16)=
+        GothicTheme.frame(this,bg,stroke,radius)
     private fun text(t:String,size:Float=14f,shade:Int=ivory,bold:Boolean=false):TextView{
         return TextView(this).apply{
             this.text=t;textSize=size;setTextColor(shade)
-            if(bold)typeface=Typeface.create("sans-serif-medium",Typeface.BOLD)
+            typeface=GothicTheme.font(bold)
+            if(bold)letterSpacing=0.012f
             setPadding(dp(3),dp(3),dp(3),dp(3))
         }
     }
@@ -86,7 +87,12 @@ class MainActivity:Activity(){
             setPadding(dp(13),dp(12),dp(13),dp(12))
         }
         parent.addView(c,LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=dp(10)})
-        addLine(c,title,15f,gold,true)
+        addLine(c,title,15f,gold,true).apply{
+            GothicTheme.heading(this)
+            gravity=Gravity.CENTER_VERTICAL
+            background=GothicTheme.frame(this@MainActivity,0xFF30202A.toInt(),GothicTheme.bronze,8)
+            setPadding(dp(9),dp(6),dp(9),dp(6))
+        }
         if(bodyText.isNotBlank())addLine(c,bodyText,13f,muted)
         if(content!=null){gap(c,6);c.content()}
         return c
@@ -95,8 +101,8 @@ class MainActivity:Activity(){
         val v=text(label,14f,if(enabled)ivory else muted,true).apply{
             gravity=Gravity.CENTER
             setPadding(dp(12),dp(12),dp(12),dp(12))
-            background=background(if(tint)0xFF48543C.toInt() else 0xFF2B3646.toInt(),
-                if(tint)0xFF8A9B66.toInt() else 0xFF47576B.toInt(),12)
+            background=background(if(tint)GothicTheme.selected else GothicTheme.button,
+                if(tint)gold else GothicTheme.bronze,12)
             alpha=if(enabled)1f else 0.5f
             if(enabled){
                 setOnClickListener{fn()}
@@ -114,7 +120,9 @@ class MainActivity:Activity(){
         val v=text(label,12f,ivory,true).apply{
             gravity=Gravity.CENTER
             setPadding(dp(6),dp(10),dp(6),dp(10))
-            background=background(0xFF2B3646.toInt(),0xFF465269.toInt(),9)
+            val chosen=label.startsWith("✓")
+            background=background(if(chosen)GothicTheme.selected else GothicTheme.button,
+                if(chosen)gold else GothicTheme.bronze,9)
             setOnClickListener{fn()}
             PressFeedback.attach(this,9)
         }
@@ -192,22 +200,32 @@ class MainActivity:Activity(){
         root=LinearLayout(this).apply{
             orientation=LinearLayout.VERTICAL
             setPadding(dp(13),dp(8),dp(13),dp(10))
-            setBackgroundColor(base)
+            background=GothicTheme.backdrop(this@MainActivity,base)
         }
+        appliedTheme=state.theme
         root.setOnApplyWindowInsetsListener{_,insets->
             val sb=insets.getInsets(WindowInsets.Type.statusBars())
             val nb=insets.getInsets(WindowInsets.Type.navigationBars())
             root.setPadding(dp(13),dp(8)+sb.top,dp(13),dp(10)+nb.bottom)
             insets
         }
-        header=text("DUNGEON  /  IDLE ADVENTURE",12f,gold,true)
-        header.letterSpacing=0.12f
+        header=text("DungeonWidget",27f,gold,true).apply{
+            gravity=Gravity.CENTER
+            setShadowLayer(dp(1).toFloat(),0f,1f,0xFF6D3826.toInt())
+            letterSpacing=0.025f
+            background=GothicTheme.frame(this@MainActivity,0xFF271922.toInt(),GothicTheme.bronze,13)
+            setPadding(dp(8),dp(6),dp(8),dp(6))
+        }
         root.addView(header)
-        headline=text("",19f,ivory,true).apply{setPadding(dp(3),dp(2),dp(3),dp(8))}
+        headline=text("",15f,gold,true).apply{
+            gravity=Gravity.CENTER;letterSpacing=0.045f
+            setPadding(dp(3),dp(3),dp(3),dp(6))
+        }
         root.addView(headline)
         scene=ImageView(this).apply{
             scaleType=ImageView.ScaleType.FIT_XY
-            background=background(0xFF101720.toInt(),0xFF746952.toInt(),13)
+            background=background(GothicTheme.ink,GothicTheme.bronze,10)
+            setPadding(dp(3),dp(3),dp(3),dp(3))
             setOnClickListener{showFullscreen()}
             PressFeedback.attach(this,13)
         }
@@ -253,12 +271,13 @@ class MainActivity:Activity(){
         val dialog=Dialog(this,android.R.style.Theme_Black_NoTitleBar_Fullscreen)
         val container=LinearLayout(this).apply{
             orientation=LinearLayout.HORIZONTAL
-            setBackgroundColor(base)
+            background=GothicTheme.backdrop(this@MainActivity,base)
             setPadding(dp(6),dp(6),dp(6),dp(6))
         }
         val big=ImageView(this).apply{
             scaleType=ImageView.ScaleType.FIT_CENTER
-            setBackgroundColor(0xFF0D1520.toInt())
+            background=GothicTheme.frame(this@MainActivity,GothicTheme.ink,GothicTheme.bronze,8)
+            setPadding(dp(3),dp(3),dp(3),dp(3))
             adjustViewBounds=false
         }
         container.addView(big,LinearLayout.LayoutParams(0,-1,1f).apply{
@@ -271,7 +290,7 @@ class MainActivity:Activity(){
         val sidebar=ScrollView(this).apply{
             isFillViewport=false
             overScrollMode=View.OVER_SCROLL_IF_CONTENT_SCROLLS
-            background=background(0xFF172232.toInt(),0xFF70583F.toInt(),9)
+            background=background(panel,GothicTheme.bronze,9)
         }
         val controls=LinearLayout(this).apply{
             orientation=LinearLayout.VERTICAL
@@ -329,7 +348,11 @@ class MainActivity:Activity(){
             "\nКритические удары: "+state.crit+"%   ·   Уклонение: "+state.dodge+"%"
     }
     private fun updateNumbers(){
-        window.statusBarColor=base;window.navigationBarColor=base;root.setBackgroundColor(base)
+        window.statusBarColor=base;window.navigationBarColor=base
+        if(appliedTheme!=state.theme){
+            root.background=GothicTheme.backdrop(this,base)
+            appliedTheme=state.theme
+        }
         headline.text=if(state.inCamp)"ЭТАЖ 0   ·   УБЕЖИЩЕ" else "ЭТАЖ "+state.floor+"   ·   "+state.biome
         val battle=if(state.enemyHp>0){
             "  ·  ⚔ "+state.enemy+" "+state.enemyHp+"/"+state.enemyMaxHp+" HP"
@@ -356,8 +379,8 @@ class MainActivity:Activity(){
             val active=page==idx
             val view=text(label,11f,if(active)gold else muted,active).apply{
                 gravity=Gravity.CENTER
-                background=background(if(active)0xFF354052.toInt() else panel,
-                    if(active)0xFFAE8657.toInt() else 0xFF384353.toInt(),10)
+                background=background(if(active)GothicTheme.selected else GothicTheme.button,
+                    if(active)gold else GothicTheme.bronze,10)
                 setOnClickListener{switchPage(idx)}
                 PressFeedback.attach(this,10)
             }
@@ -408,7 +431,7 @@ class MainActivity:Activity(){
             15f,ivory,true).apply{
             gravity=Gravity.CENTER
             setPadding(dp(10),dp(12),dp(10),dp(12))
-            background=background(0xFF2D3A4A.toInt(),0xFFB58A53.toInt(),12)
+            background=background(GothicTheme.selected,gold,12)
             setOnClickListener{change{DungeonGame.toggle(this@MainActivity)}}
             PressFeedback.attach(this,12)
         }
@@ -421,7 +444,7 @@ class MainActivity:Activity(){
             if(enabled)ivory else muted,true).apply{
             gravity=Gravity.CENTER
             setPadding(dp(10),dp(12),dp(10),dp(12))
-            background=background(0xFF2D3A4A.toInt(),0xFF5C7967.toInt(),12)
+            background=background(GothicTheme.button,GothicTheme.bronze,12)
             alpha=if(enabled)1f else 0.55f
             setOnClickListener{
                 if(state.potions>0&&state.hp<state.maxHp){
@@ -477,44 +500,54 @@ class MainActivity:Activity(){
         card(body,"ЭКИПИРОВАНО · "+
             state.equipment.values.count{id->state.gear.any{it.id==id}}+
             "/"+EquipmentLogic.slots.size){
-            EquipmentLogic.slots.chunked(2).forEach{pair->
-                val line=row(this)
-                pair.forEach{slot->
-                    val gear=state.gear.firstOrNull{it.id==state.equipment[slot]}
-                    val tile=LinearLayout(this@MainActivity).apply{
-                        orientation=LinearLayout.VERTICAL
-                        gravity=Gravity.CENTER
-                        setPadding(dp(5),dp(3),dp(5),dp(3))
-                        background=background(0xFF283546.toInt(),
-                            gear?.let{PixelGearIcon.rarityColor(it.rarity)}
-                                ?:0xFF465569.toInt(),10)
-                        PressFeedback.attach(this,10)
-                        setOnClickListener{
-                            if(gear!=null)showGearInfo(slot,gear)
-                            else{
-                                equipmentFilter=if(slot=="ring2")"ring" else slot
-                                refreshPage()
-                            }
-                        }
-                    }
-                    line.addView(tile,LinearLayout.LayoutParams(0,dp(80),1f).apply{
-                        marginEnd=dp(5);bottomMargin=dp(6)
-                    })
-                    addLine(tile,EquipmentLogic.icon(slot)+" "+EquipmentLogic.label(slot),
-                        11f,muted,true).gravity=Gravity.CENTER
-                    if(gear!=null){
-                        tile.addView(ImageView(this@MainActivity).apply{
-                            setImageBitmap(PixelGearIcon.create(gear,48))
-                        },LinearLayout.LayoutParams(dp(48),dp(48)))
-                        addLine(tile,gear.name,10f,ivory,true).apply{
-                            gravity=Gravity.CENTER;maxLines=1;ellipsize=android.text.TextUtils.TruncateAt.END
-                        }
-                    }else{
-                        addLine(tile,"＋",27f,muted).gravity=Gravity.CENTER
-                        addLine(tile,"Пусто",11f,muted).gravity=Gravity.CENTER
-                    }
-                }
+            val layout=row(this).apply{gravity=Gravity.TOP}
+            fun column(weight:Float)=LinearLayout(this@MainActivity).apply{
+                orientation=LinearLayout.VERTICAL
+                layout.addView(this,LinearLayout.LayoutParams(0,-2,weight))
             }
+            val left=column(1f)
+            val center=column(1.65f)
+            val right=column(1f)
+            fun slotTile(parent:LinearLayout,slot:String){
+                val gear=state.gear.firstOrNull{it.id==state.equipment[slot]}
+                val tile=LinearLayout(this@MainActivity).apply{
+                    orientation=LinearLayout.VERTICAL;gravity=Gravity.CENTER
+                    setPadding(dp(2),dp(4),dp(2),dp(4))
+                    background=background(GothicTheme.button,
+                        gear?.let{PixelGearIcon.rarityColor(it.rarity)}?:GothicTheme.bronze,8)
+                    setOnClickListener{
+                        if(gear!=null)showGearInfo(slot,gear) else{
+                            equipmentFilter=if(slot=="ring2")"ring" else slot
+                            refreshPage()
+                        }
+                    }
+                    PressFeedback.attach(this,8)
+                }
+                parent.addView(tile,LinearLayout.LayoutParams(-1,dp(72)).apply{
+                    marginStart=dp(2);marginEnd=dp(2);bottomMargin=dp(4)
+                })
+                addLine(tile,EquipmentLogic.label(slot),10f,gold,true).apply{
+                    gravity=Gravity.CENTER;maxLines=1
+                }
+                if(gear!=null){
+                    tile.addView(ImageView(this@MainActivity).apply{
+                        setImageBitmap(PixelGearIcon.create(gear,40))
+                    },LinearLayout.LayoutParams(dp(35),dp(35)))
+                    addLine(tile,"+"+gear.power,10f,ivory,true).gravity=Gravity.CENTER
+                }else addLine(tile,"＋",22f,muted).gravity=Gravity.CENTER
+            }
+            listOf("helmet","armor","gloves","boots").forEach{slotTile(left,it)}
+            listOf("weapon","offhand","ring","ring2","amulet").forEach{slotTile(right,it)}
+            center.addView(ImageView(this@MainActivity).apply{
+                setImageBitmap(GothicTheme.portrait(this@MainActivity,state))
+                scaleType=ImageView.ScaleType.FIT_CENTER
+                background=background(GothicTheme.ink,GothicTheme.bronze,9)
+                setPadding(dp(3),dp(3),dp(3),dp(3))
+                contentDescription="Герой в текущей экипировке"
+            },LinearLayout.LayoutParams(-1,dp(235)).apply{marginStart=dp(3);marginEnd=dp(3)})
+            addLine(center,state.className,14f,gold,true).gravity=Gravity.CENTER
+            addLine(center,"Уровень "+state.level,11f,ivory).gravity=Gravity.CENTER
+            addLine(center,"⚔ "+state.attack+"  ⛨ "+state.defense,11f,ivory,true).gravity=Gravity.CENTER
         }
     }
     private fun showGearInfo(slot:String,gear:Gear){

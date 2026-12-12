@@ -33,26 +33,23 @@ internal class UpdateProgressPanel(ctx:Context):LinearLayout(ctx){
             progressTintList=ColorStateList.valueOf(color)
             indeterminateTintList=ColorStateList.valueOf(color)
             progressBackgroundTintList=ColorStateList.valueOf(
-                Color.rgb(53,66,79))
+                Color.rgb(58,36,42))
         }
 
     private fun label(t:TextView,size:Float,col:Int){
         t.textSize=size
+        t.typeface=GothicTheme.font(t===title)
         t.setTextColor(col)
         t.gravity=Gravity.START
     }
     init{
         orientation=VERTICAL
         setPadding(dp(10),dp(8),dp(10),dp(8))
-        background=GradientDrawable().apply{
-            setColor(Color.rgb(25,36,49))
-            setStroke(dp(1),Color.rgb(122,98,68))
-            cornerRadius=dp(10).toFloat()
-        }
+        background=GothicTheme.frame(ctx,GothicTheme.panel,GothicTheme.bronze,10)
         label(title,13f,Color.rgb(237,201,141))
-        label(description,11f,Color.rgb(213,222,230))
-        label(downloadLabel,11f,Color.rgb(194,204,217))
-        label(installLabel,11f,Color.rgb(194,204,217))
+        label(description,11f,GothicTheme.ivory)
+        label(downloadLabel,11f,GothicTheme.muted)
+        label(installLabel,11f,GothicTheme.muted)
         addView(title,LayoutParams(-1,-2))
         addView(description,LayoutParams(-1,-2))
         addView(downloadLabel,LayoutParams(-1,-2).apply{topMargin=dp(5)})

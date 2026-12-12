@@ -49,19 +49,18 @@ class InventoryActivity:Activity(){
     private var filterRarity=-1
     private var focusedSlot="ring"
     private var filtersExpanded=false
-    private val gold=0xFFEBC383.toInt()
-    private val ivory=0xFFF1EFE9.toInt()
-    private val faded=0xFFACBCCC.toInt()
-    private val bg=0xFF111925.toInt()
+    private val gold=GothicTheme.gold
+    private val ivory=GothicTheme.ivory
+    private val faded=GothicTheme.muted
+    private val bg=GothicTheme.ink
     private fun dp(n:Int)=(resources.displayMetrics.density*n+0.5f).toInt()
-    private fun round(fill:Int=0xFF202B39.toInt(),stroke:Int=0xFF475467.toInt(),
-        radius:Int=13)=GradientDrawable().apply{
-        setColor(fill);cornerRadius=dp(radius).toFloat();setStroke(dp(1),stroke)
-    }
+    private fun round(fill:Int=GothicTheme.panel,stroke:Int=GothicTheme.bronze,
+        radius:Int=13)=GothicTheme.frame(this,fill,stroke,radius)
     private fun label(s:String,size:Float=14f,color:Int=ivory,strong:Boolean=false)=
         TextView(this).apply{
             text=s;textSize=size;setTextColor(color)
-            if(strong)typeface=Typeface.create("sans-serif-medium",Typeface.BOLD)
+            typeface=GothicTheme.font(strong)
+            if(strong)letterSpacing=0.012f
         }
     private fun add(parent:LinearLayout,s:String,size:Float=14f,color:Int=ivory,
         strong:Boolean=false):TextView{
@@ -84,8 +83,8 @@ class InventoryActivity:Activity(){
         val v=label(title,12f,if(chosen)gold else ivory,true).apply{
             gravity=Gravity.CENTER
             setPadding(dp(6),dp(11),dp(6),dp(11))
-            background=round(if(chosen)0xFF3A4554.toInt() else 0xFF2C3747.toInt(),
-                if(chosen)gold else 0xFF435163.toInt(),10)
+            background=round(if(chosen)GothicTheme.selected else GothicTheme.button,
+                if(chosen)gold else GothicTheme.bronze,10)
             setOnClickListener{onClick()}
             PressFeedback.attach(this,10)
         }
@@ -101,7 +100,11 @@ class InventoryActivity:Activity(){
             setPadding(dp(13),dp(12),dp(13),dp(12))
         }
         content.addView(pane,LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=dp(9)})
-        add(pane,title,15f,gold,true);gap(pane,8)
+        add(pane,title,15f,gold,true).apply{
+            GothicTheme.heading(this)
+            background=round(0xFF30202A.toInt(),GothicTheme.bronze,8)
+            setPadding(dp(8),dp(6),dp(8),dp(6))
+        };gap(pane,8)
         pane.body()
     }
     override fun onCreate(savedInstanceState:Bundle?){
@@ -109,7 +112,8 @@ class InventoryActivity:Activity(){
         h=DungeonGame.advance(this)
         window.statusBarColor=bg;window.navigationBarColor=bg
         root=LinearLayout(this).apply{
-            orientation=LinearLayout.VERTICAL;setBackgroundColor(bg)
+            orientation=LinearLayout.VERTICAL
+            background=GothicTheme.backdrop(this@InventoryActivity,bg)
             setPadding(dp(12),dp(10),dp(12),dp(10))
         }
         root.setOnApplyWindowInsetsListener{_,insets->
@@ -127,7 +131,7 @@ class InventoryActivity:Activity(){
         tabs=row(root)
         gamePreview=ImageView(this).apply{
             scaleType=ImageView.ScaleType.FIT_XY
-            background=round(0xFF0D1723.toInt(),0xFF655741.toInt(),10)
+            background=round(GothicTheme.ink,0xFF655741.toInt(),10)
             setOnClickListener{finish()}
             PressFeedback.attach(this,10)
         }
@@ -236,7 +240,7 @@ class InventoryActivity:Activity(){
                 for(item in four){
                     val tile=LinearLayout(this@InventoryActivity).apply{
                         orientation=LinearLayout.VERTICAL;gravity=Gravity.CENTER
-                        background=round(0xFF263244.toInt(),PixelGearIcon.rarityColor(item.rarity),9)
+                        background=round(GothicTheme.button,PixelGearIcon.rarityColor(item.rarity),9)
                         setPadding(dp(2),dp(5),dp(2),dp(5))
                         setOnClickListener{showItem(item.id)}
                         PressFeedback.attach(this,9)
@@ -305,10 +309,10 @@ class InventoryActivity:Activity(){
                     val tile=LinearLayout(this@InventoryActivity).apply{
                         orientation=LinearLayout.VERTICAL;gravity=Gravity.CENTER
                         background=round(
-                            if(selectedEquipmentSlot==slot)0xFF374657.toInt()
-                            else 0xFF263244.toInt(),
+                            if(selectedEquipmentSlot==slot)GothicTheme.selected
+                            else GothicTheme.button,
                             if(selectedEquipmentSlot==slot)gold
-                            else if(item==null)0xFF566275.toInt()
+                            else if(item==null)GothicTheme.bronze
                             else PixelGearIcon.rarityColor(item.rarity))
                         setPadding(dp(4),dp(8),dp(4),dp(8))
                         PressFeedback.attach(this,10)

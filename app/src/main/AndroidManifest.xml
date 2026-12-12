@@ -5,7 +5,7 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
     <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION"/>
-    <application android:icon="@drawable/ic_dungeon" android:allowBackup="true" android:label="Dungeon Widget" android:theme="@android:style/Theme.Material.NoActionBar" android:usesCleartextTraffic="false">
+    <application android:icon="@drawable/ic_dungeon" android:allowBackup="true" android:label="Dungeon Widget" android:theme="@style/DungeonGothicTheme" android:usesCleartextTraffic="false">
         <activity android:name=".InventoryActivity" android:exported="false"/>
         <activity android:name=".MainActivity" android:exported="true"
             android:configChanges="orientation|screenSize|keyboardHidden">
