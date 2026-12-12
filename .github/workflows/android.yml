@@ -39,10 +39,10 @@ jobs:
       - name: Build permanently signed APK
         run: |
           gradle --no-daemon :app:assembleRelease
-          cp app/build/outputs/apk/release/app-release.apk DungeonWidget-v1.0.34.apk
+          cp app/build/outputs/apk/release/app-release.apk DungeonWidget-v1.0.35.apk
       - name: Publish direct APK
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view v1.0.34 >/dev/null 2>&1 && gh release delete v1.0.34 --yes || true
-          gh release create v1.0.34 DungeonWidget-v1.0.34.apk --title "Dungeon Widget v1.0.34" --notes "Equipment UI polish: correct nine slots and 60-item backpack capacity, preview stat changes, choose ring I or II directly, and protect favorites/set/new loot in bulk salvage confirmation. Dungeon simulation, game scenes, widget, update UI and saves unchanged."
+          gh release view v1.0.35 >/dev/null 2>&1 && gh release delete v1.0.35 --yes || true
+          gh release create v1.0.35 DungeonWidget-v1.0.35.apk --title "Dungeon Widget v1.0.35" --notes "Enemy animation overhaul: five visual archetypes with distinct pixel equipment accents; idle, patrol/walk, hit recoil, retaliation attacks and persistent short death collapse/fade keyed to combat revisions. Enemy stats, save format, main dungeon, home widget and update logic unchanged."

@@ -132,31 +132,49 @@ object DungeonScene {
             (17f+enemyCell.y*16f+5f+
                 standDirectionY/standDistance*separation).coerceIn(36f,179f)
             else 0f
+        // Keep the defeated encounter on screen for its short death animation.
+        // This is transient rendering only: completed events stay completed,
+        // never respawn, and save data is not changed.
+        val defeatedEvent=if(live && h.exploreAction=="victory" &&
+            h.enemyHp<=0 && h.lastDamage>0 && visualHitAge in 0..870)
+            layout.events.firstOrNull{
+                it.kind in listOf("enemy","elite","boss") &&
+                    DungeonExploration.completed(h,it) &&
+                    it.cell.x==h.exploreX && it.cell.y==h.exploreY
+            } else null
         for(e in layout.events){
-            if(DungeonExploration.completed(h,e))continue
+            val corpse=defeatedEvent?.id==e.id
+            if(DungeonExploration.completed(h,e) && !corpse)continue
             // Only objects inside the actual line of sight may appear on screen.
-            if(!DungeonExploration.visible(layout,
+            if(!corpse && !DungeonExploration.visible(layout,
                 Tile(h.exploreX,h.exploreY),e.cell))continue
             val ex=e.cell.x*16f+8f
             val ey=17f+e.cell.y*16f+5f
-            val isActive=active?.id==e.id
+            val isActive=active?.id==e.id && !corpse
             block(c,ex-10f,ey+10f,20f,3f,0x7B050B12)
             when(e.kind){
                 "enemy","elite","boss"->{
-                    if(e.kind=="elite"){
+                    if(e.kind=="elite" && !corpse){
                         block(c,ex-15f,ey-21f,30f,31f,0x44FFD37A)
                         dot(c,ex-3f,ey-37f,0xFFFFD781.toInt(),3f)
                     }
-                    val elapsedHit=visualHitAge
+                    val displayName=if(isActive||corpse)h.enemy
+                        else DungeonGame.enemyName(h.biomeId,layout.seed+e.id)
+                    val role=EnemyVisuals.role(displayName,e.kind)
+                    val pose=EnemyVisuals.pose(displayName,e.kind,live,isActive,
+                        corpse,visualHitAge,
+                        h.incomingDamage>0||h.lastDodge,
+                        now,layout.seed+e.id)
                     val recoil=if(isActive && live && h.lastDamage>0 &&
-                        elapsedHit<290){
-                        val strength=1f-elapsedHit/290f
+                        visualHitAge<290){
+                        val strength=1f-visualHitAge/290f
                         val dx=ex-standX
                         val dy=ey-standY
-                        val distance=kotlin.math.sqrt(dx*dx+dy*dy).coerceAtLeast(1f)
-                        Pair(dx/distance*4f*strength,dy/distance*4f*strength)
+                        val distance=kotlin.math.sqrt(dx*dx+dy*dy)
+                            .coerceAtLeast(1f)
+                        Pair(dx/distance*4f*strength,
+                            dy/distance*4f*strength)
                     }else Pair(0f,0f)
-                    val breathe=if(live)sin(now/330.0+e.id*1.4).toFloat()*1.4f else 0f
                     c.save()
                     val spriteScale=when(e.kind){
                         "boss"->1.03f
@@ -164,31 +182,25 @@ object DungeonScene {
                         else->0.83f
                     }
                     c.scale(spriteScale,spriteScale,ex,ey)
-                    c.translate(recoil.first,recoil.second+breathe)
-                    enemy(c,ex,ey,h,frame,accent,
-                        e.kind=="boss",
-                        if(isActive)h.enemy else DungeonGame.enemyName(
-                            h.biomeId,layout.seed+e.id))
+                    c.translate(recoil.first,recoil.second)
+                    if(corpse)c.saveLayerAlpha(
+                        ex-59f,ey-64f,ex+59f,ey+43f,pose.opacity)
+                    EnemyVisuals.transform(c,ex,ey,pose)
+                    enemy(c,ex,ey,h,frame,accent,e.kind=="boss",displayName)
+                    EnemyVisuals.details(c,ex,ey,pose,h.biomeId,now)
                     c.restore()
-                    if(isActive && live && h.lastDamage>0 && elapsedHit<210){
-                        // Contact flash follows the enemy, never the hero.
-                        val flash=if(elapsedHit<95)0x99FFF3C5.toInt()
-                            else 0x55FFE8B6.toInt()
-                        block(c,ex-11f,ey-17f,22f,3f,flash)
-                        block(c,ex-13f,ey-5f,3f,13f,flash)
-                        block(c,ex+10f,ey-5f,3f,13f,flash)
-                    }
+                    EnemyVisuals.effects(c,ex+recoil.first,ey+recoil.second,
+                        pose,isActive&&h.enemyWarning)
                     if(isActive){
                         block(c,ex-17f,ey-33f,34f,4f,0xFF46212F.toInt())
                         val remaining=h.enemyHp.coerceAtLeast(0)
                         block(c,ex-16f,ey-32f,
                             32f*remaining/h.enemyMaxHp.coerceAtLeast(1),
-                            2f,if(e.kind=="boss")0xFFFFA66C.toInt()
+                            2f,if(role==EnemyVisuals.Role.BOSS)
+                                0xFFFFA66C.toInt()
                                 else 0xFFA7DD89.toInt())
-                        if(h.enemyWarning){
+                        if(h.enemyWarning)
                             txt(c,"!",ex-3f,ey-40f,15f,0xFFFF7667.toInt())
-                            block(c,ex-16f,ey+13f,32f,2f,0xFFBF5149.toInt())
-                        }
                         if(h.bossPhase>0&&e.kind=="boss")
                             txt(c,"II",ex-6f,ey-48f,12f,0xFFFF7B72.toInt())
                     }
