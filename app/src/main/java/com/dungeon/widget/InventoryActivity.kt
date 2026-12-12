@@ -102,8 +102,7 @@ class InventoryActivity:Activity(){
         content.addView(pane,LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=dp(9)})
         add(pane,title,15f,gold,true).apply{
             GothicTheme.heading(this)
-            background=round(0xFF30202A.toInt(),GothicTheme.bronze,8)
-            setPadding(dp(8),dp(6),dp(8),dp(6))
+            setPadding(dp(5),dp(3),dp(5),dp(4))
         };gap(pane,8)
         pane.body()
     }
@@ -133,7 +132,9 @@ class InventoryActivity:Activity(){
             scaleType=ImageView.ScaleType.FIT_XY
             background=round(GothicTheme.ink,0xFF655741.toInt(),10)
             setOnClickListener{finish()}
-            PressFeedback.attach(this,10)
+            isFocusable=false
+            foreground=null
+            setPadding(dp(3),dp(3),dp(3),dp(3))
         }
         // Same visible dungeon viewport height as the expedition tab.
         root.addView(gamePreview,LinearLayout.LayoutParams(-1,dp(265)).apply{

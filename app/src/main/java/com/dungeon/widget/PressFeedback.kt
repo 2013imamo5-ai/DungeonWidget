@@ -20,7 +20,9 @@ internal object PressFeedback {
             cornerRadius=radius
         }
         view.foreground=RippleDrawable(
-            ColorStateList.valueOf(Color.argb(130,236,190,103)),null,mask)
+            ColorStateList(
+                arrayOf(intArrayOf(android.R.attr.state_pressed),intArrayOf()),
+                intArrayOf(Color.argb(95,236,190,103),Color.TRANSPARENT)),null,mask)
         view.isClickable=true
         view.isFocusable=true
         view.setOnTouchListener{v,event->

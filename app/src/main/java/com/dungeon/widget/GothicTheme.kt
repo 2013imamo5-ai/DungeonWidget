@@ -21,96 +21,118 @@ internal object GothicTheme {
 
     fun font(strong:Boolean)=if(strong)bold else regular
 
+    // Original artwork sampled from the approved concept board. The
+    // corners, metal edging, icons, logotype and ornament are real pixels.
+    // Only the center and straight rails are stretched to fit Android views.
+    private var atlas:Bitmap?=null
+    private val art=HashMap<Int,Bitmap>()
+    @Synchronized private fun atlas(ctx:Context):Bitmap {
+        atlas?.let{return it}
+        return ctx.applicationContext.assets.open("ui/gothic_reference.webp").use{
+            BitmapFactory.decodeStream(it)
+                ?:throw IllegalStateException("Missing UI texture")
+        }.also{atlas=it}
+    }
+    private fun crop(ctx:Context,x:Int,y:Int,w:Int,h:Int):Bitmap=
+        Bitmap.createBitmap(atlas(ctx),x,y,w,h)
+
     fun frame(ctx:Context,fill:Int=panel,edge:Int=bronze,
-        radius:Int=12):Drawable=Frame(fill,edge,ctx.resources.displayMetrics.density,radius)
+        radius:Int=12):Drawable {
+        val active=fill==selected
+        val isPanel=fill==panel||fill==ink||
+            fill==0xFF15151F.toInt()||fill==0xFF1B211D.toInt()||
+            fill==0xFF111913.toInt()||fill==0xFF090B13.toInt()||
+            radius>=15
+        val index=if(active)2 else if(isPanel)0 else 1
+        val src=atlas(ctx)
+        return TexturedFrame(src,when(index){
+            0->Rect(0,0,64,64)
+            2->Rect(128,0,192,40)
+            else->Rect(64,0,128,40)
+        },ctx.resources.displayMetrics.density,index,
+            if(edge!=bronze&&edge!=gold&&edge!=0xFF655741.toInt())edge else null)
+    }
 
     fun backdrop(ctx:Context,color:Int=ink):Drawable=
-        Frame(color,0xFF755039.toInt(),ctx.resources.displayMetrics.density,18,true)
+        TexturedFrame(atlas(ctx),Rect(0,0,64,64),
+            ctx.resources.displayMetrics.density,0,null,true)
 
+    // Mask the nearly-black background of decorative images. The gold,
+    // rust and burgundy pixels of the approved art are preserved.
+    @Synchronized private fun artwork(ctx:Context,key:Int,source:Rect):Bitmap{
+        art[key]?.let{return it}
+        val bmp=crop(ctx,source.left,source.top,source.width(),source.height())
+            .copy(Bitmap.Config.ARGB_8888,true)
+        val px=IntArray(bmp.width*bmp.height)
+        bmp.getPixels(px,0,bmp.width,0,0,bmp.width,bmp.height)
+        for(i in px.indices){
+            val q=px[i]
+            val max=maxOf(Color.red(q),Color.green(q),Color.blue(q))
+            val min=minOf(Color.red(q),Color.green(q),Color.blue(q))
+            val a=if(max<32)0 else if(max<60&&max-min<15)
+                ((max-32)*255/28).coerceIn(0,255) else 255
+            px[i]=Color.argb(a,Color.red(q),Color.green(q),Color.blue(q))
+        }
+        bmp.setPixels(px,0,bmp.width,0,0,bmp.width,bmp.height)
+        art[key]=bmp
+        return bmp
+    }
+    fun logo(ctx:Context)=artwork(ctx,100,Rect(0,125,256,160))
+    fun icon(ctx:Context,index:Int):Bitmap{
+        val n=index.coerceIn(0,7)
+        val x=(n%6)*32;val y=64+(n/6)*32
+        return artwork(ctx,n,Rect(x,y,x+32,y+32))
+    }
+    private fun ornament(ctx:Context):Drawable{
+        val b=artwork(ctx,101,Rect(72,48,184,60))
+        val d=android.graphics.drawable.BitmapDrawable(ctx.resources,b)
+        val density=ctx.resources.displayMetrics.density
+        d.setBounds(0,0,(112*density).toInt(),(9*density).toInt())
+        d.isFilterBitmap=true
+        return d
+    }
     fun heading(view:TextView){
-        view.typeface=bold
+        view.typeface=regular
         view.setTextColor(gold)
-        view.letterSpacing=0.035f
+        view.letterSpacing=0.045f
+        view.setCompoundDrawables(null,null,null,ornament(view.context))
+        view.compoundDrawablePadding=(2*view.resources.displayMetrics.density).toInt()
     }
-
-    private fun mix(c:Int,d:Int,t:Float):Int{
-        val a=t.coerceIn(0f,1f)
-        fun v(x:Int,y:Int)=(x+(y-x)*a).toInt().coerceIn(0,255)
-        return Color.rgb(v(Color.red(c),Color.red(d)),
-            v(Color.green(c),Color.green(d)),v(Color.blue(c),Color.blue(d)))
-    }
-
-    private class Frame(private val fill:Int,private val edge:Int,
-        private val dp:Float,private val radius:Int,
-        private val outer:Boolean=false):Drawable(){
-        private val p=Paint(Paint.ANTI_ALIAS_FLAG)
-        private val shape=Path()
-        private var shader:LinearGradient?=null
-        private var edgeShader:LinearGradient?=null
-        private var grain:BitmapShader?=null
-        private val grainBitmap=Bitmap.createBitmap(40,40,Bitmap.Config.ARGB_8888).apply{
-            val pixels=IntArray(1600){i->
-                val n=((i*7919+71) xor (i*11939 ushr 3)) and 31
-                if(n<15)Color.argb(n/2,255,220,174)
-                else Color.argb((n-15)/2,0,0,0)
-            }
-            setPixels(pixels,0,40,0,0,40,40)
-        }
-        override fun onBoundsChange(b:Rect){
-            if(b.width()<=0||b.height()<=0)return
-            shader=LinearGradient(b.left.toFloat(),b.top.toFloat(),b.right.toFloat(),
-                b.bottom.toFloat(),intArrayOf(mix(fill,0xFF594044.toInt(),0.20f),
-                fill,mix(fill,Color.BLACK,0.27f)),null,Shader.TileMode.CLAMP)
-            edgeShader=LinearGradient(b.left.toFloat(),b.top.toFloat(),
-                b.right.toFloat(),b.bottom.toFloat(),
-                intArrayOf(mix(edge,0xFFFFD3A0.toInt(),0.48f),edge,
-                    mix(edge,0xFF332026.toInt(),0.56f),mix(edge,gold,0.38f)),
-                null,Shader.TileMode.CLAMP)
-            grain=BitmapShader(grainBitmap,Shader.TileMode.REPEAT,Shader.TileMode.REPEAT)
-        }
-        private fun outline(l:Float,t:Float,r:Float,b:Float,k:Float){
-            shape.reset();shape.moveTo(l+k,t);shape.lineTo(r-k,t)
-            shape.lineTo(r,t+k);shape.lineTo(r,b-k);shape.lineTo(r-k,b)
-            shape.lineTo(l+k,b);shape.lineTo(l,b-k);shape.lineTo(l,t+k);shape.close()
-        }
+    private class TexturedFrame(
+        private val bitmap:Bitmap,private val source:Rect,private val dp:Float,
+        private val kind:Int,private val tint:Int?,private val outer:Boolean=false
+    ):Drawable(){
+        private val p=Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
+        private val corner=if(kind==0)15 else 13
+        private val xs=intArrayOf(source.left,source.left+corner,
+            source.right-corner,source.right)
+        private val ys=intArrayOf(source.top,source.top+corner,
+            source.bottom-corner,source.bottom)
+        private val src=Rect();private val dst=RectF()
+        private val dx=FloatArray(4);private val dy=FloatArray(4)
         override fun draw(c:Canvas){
             val b=bounds
-            if(b.width()<4||b.height()<4)return
-            val l=b.left+1.4f*dp;val t=b.top+1.4f*dp
-            val r=b.right-1.4f*dp;val bot=b.bottom-1.4f*dp
-            if(r<=l||bot<=t)return
-            val k=min(radius*dp*0.52f,min(r-l,bot-t)*0.20f)
-            outline(l,t,r,bot,k)
-            p.style=Paint.Style.FILL;p.shader=shader;p.color=Color.WHITE
-            c.drawPath(shape,p)
-            p.shader=grain;c.drawPath(shape,p)
-            p.shader=null;p.style=Paint.Style.STROKE
-            p.strokeWidth=1.8f*dp;p.color=0xFF08070D.toInt()
-            c.drawPath(shape,p)
-            p.strokeWidth=0.95f*dp;p.shader=edgeShader
-            c.drawPath(shape,p)
-            p.shader=null
-            val inset=2.8f*dp
-            if(r-l>inset*2+5&&bot-t>inset*2+5){
-                outline(l+inset,t+inset,r-inset,bot-inset,(k-inset*0.5f).coerceAtLeast(1f))
-                p.strokeWidth=0.6f*dp;p.color=mix(edge,fill,0.46f)
-                c.drawPath(shape,p)
+            if(b.width()<2||b.height()<2)return
+            val cap=min(if(outer)12f*dp else if(kind==0)10f*dp else 9f*dp,
+                min(b.width(),b.height())*0.43f)
+            dx[0]=b.left.toFloat();dx[1]=b.left+cap
+            dx[2]=b.right-cap;dx[3]=b.right.toFloat()
+            dy[0]=b.top.toFloat();dy[1]=b.top+cap
+            dy[2]=b.bottom-cap;dy[3]=b.bottom.toFloat()
+            // 9-slice: all corner pixels retain their aspect ratio.
+            for(y in 0..2)for(x in 0..2){
+                src.set(xs[x],ys[y],xs[x+1],ys[y+1])
+                dst.set(dx[x],dy[y],dx[x+1],dy[y+1])
+                c.drawBitmap(bitmap,src,dst,p)
             }
-            // Engraved stepped ornaments and rivets, reflected in four corners.
-            val arm=min(if(outer)17f*dp else 9f*dp,min(r-l,bot-t)*0.22f)
-            p.style=Paint.Style.FILL
-            for(sx in listOf(1f,-1f))for(sy in listOf(1f,-1f)){
-                val x=if(sx>0)l else r
-                val y=if(sy>0)t else bot
-                c.save();c.translate(x,y);c.scale(sx,sy)
-                p.color=mix(edge,gold,0.34f)
-                c.drawRect(k*0.55f,1.3f*dp,arm+k*0.30f,2.4f*dp,p)
-                c.drawRect(1.3f*dp,k*0.55f,2.4f*dp,arm+k*0.30f,p)
-                p.color=edge
-                c.drawRect(k*0.50f,k*0.50f,k*0.50f+2.6f*dp,k*0.50f+2.6f*dp,p)
-                p.color=0xFFEDC28C.toInt()
-                c.drawRect(k*0.50f,k*0.50f,k*0.50f+0.9f*dp,k*0.50f+0.9f*dp,p)
-                c.restore()
+            // Rarity remains a narrow colored inner edge, not a substitute
+            // for the original painted metal frame.
+            if(tint!=null&&kind!=0&&b.width()>20&&b.height()>20){
+                val old=p.color
+                p.style=Paint.Style.STROKE;p.strokeWidth=dp*0.7f
+                p.color=tint
+                c.drawRect(b.left+cap,b.top+cap,b.right-cap,b.bottom-cap,p)
+                p.color=old;p.style=Paint.Style.FILL
             }
         }
         override fun setAlpha(alpha:Int){p.alpha=alpha;invalidateSelf()}

@@ -39,10 +39,10 @@ jobs:
       - name: Build permanently signed APK
         run: |
           gradle --no-daemon :app:assembleRelease
-          cp app/build/outputs/apk/release/app-release.apk DungeonWidget-v1.0.36.apk
+          cp app/build/outputs/apk/release/app-release.apk DungeonWidget-v1.0.37.apk
       - name: Publish direct APK
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view v1.0.36 >/dev/null 2>&1 && gh release delete v1.0.36 --yes || true
-          gh release create v1.0.36 DungeonWidget-v1.0.36.apk --title "Dungeon Widget v1.0.36" --notes "Gothic UI: bronze engraved frames, burgundy selection states, serif typography, textured surfaces, hero-centred equipment, themed HUD and minimap. Existing saves, combat, assets and update mechanism retained."
+          gh release view v1.0.37 >/dev/null 2>&1 && gh release delete v1.0.37 --yes || true
+          gh release create v1.0.37 DungeonWidget-v1.0.37.apk --title "Dungeon Widget v1.0.37" --notes "Reference-art skin: actual painted UI frame textures, authentic tab icons, original DungeonWidget logotype and ruby ornaments sampled from the approved reference; stretch-safe nine-slice frames and corrected focus tint. Existing game simulation, gear and saves retained."

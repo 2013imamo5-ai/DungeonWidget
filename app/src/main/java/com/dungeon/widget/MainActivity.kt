@@ -26,7 +26,7 @@ import android.widget.Toast
 class MainActivity:Activity(){
     private val handler=Handler(Looper.getMainLooper())
     private lateinit var root:LinearLayout
-    private lateinit var header:TextView
+    private lateinit var header:ImageView
     private lateinit var headline:TextView
     private lateinit var scene:ImageView
     // The updater panel belongs to Settings, next to its controls.
@@ -90,8 +90,7 @@ class MainActivity:Activity(){
         addLine(c,title,15f,gold,true).apply{
             GothicTheme.heading(this)
             gravity=Gravity.CENTER_VERTICAL
-            background=GothicTheme.frame(this@MainActivity,0xFF30202A.toInt(),GothicTheme.bronze,8)
-            setPadding(dp(9),dp(6),dp(9),dp(6))
+            setPadding(dp(5),dp(3),dp(5),dp(4))
         }
         if(bodyText.isNotBlank())addLine(c,bodyText,13f,muted)
         if(content!=null){gap(c,6);c.content()}
@@ -209,14 +208,13 @@ class MainActivity:Activity(){
             root.setPadding(dp(13),dp(8)+sb.top,dp(13),dp(10)+nb.bottom)
             insets
         }
-        header=text("DungeonWidget",27f,gold,true).apply{
-            gravity=Gravity.CENTER
-            setShadowLayer(dp(1).toFloat(),0f,1f,0xFF6D3826.toInt())
-            letterSpacing=0.025f
-            background=GothicTheme.frame(this@MainActivity,0xFF271922.toInt(),GothicTheme.bronze,13)
-            setPadding(dp(8),dp(6),dp(8),dp(6))
+        header=ImageView(this).apply{
+            setImageBitmap(GothicTheme.logo(this@MainActivity))
+            scaleType=ImageView.ScaleType.FIT_CENTER
+            contentDescription="DungeonWidget"
+            setPadding(dp(9),dp(2),dp(9),dp(2))
         }
-        root.addView(header)
+        root.addView(header,LinearLayout.LayoutParams(-1,dp(43)))
         headline=text("",15f,gold,true).apply{
             gravity=Gravity.CENTER;letterSpacing=0.045f
             setPadding(dp(3),dp(3),dp(3),dp(6))
@@ -227,14 +225,17 @@ class MainActivity:Activity(){
             background=background(GothicTheme.ink,GothicTheme.bronze,10)
             setPadding(dp(3),dp(3),dp(3),dp(3))
             setOnClickListener{showFullscreen()}
-            PressFeedback.attach(this,13)
+            // An always-focused large ImageView could paint amber over
+            // the entire dungeon. Keep feedback off the live game image.
+            isFocusable=false
+            foreground=null
         }
         root.addView(scene,LinearLayout.LayoutParams(-1,dp(265)))
         narration=text("",13f,muted).apply{gravity=Gravity.CENTER;maxLines=2;minLines=2}
         root.addView(narration)
         gap(root,7)
         tabs=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL}
-        root.addView(tabs,LinearLayout.LayoutParams(-1,dp(51)))
+        root.addView(tabs,LinearLayout.LayoutParams(-1,dp(54)))
         details=ScrollView(this).apply{isFillViewport=false;overScrollMode=View.OVER_SCROLL_IF_CONTENT_SCROLLS}
         body=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(0,dp(12),0,dp(12))}
         details.addView(body)
@@ -374,17 +375,29 @@ class MainActivity:Activity(){
     }
     private fun buildTabs(){
         tabs.removeAllViews()
-        val labels=listOf("⚔\nПОХОД","▤\nЛУТ","⌂\nЛАГЕРЬ","✦\nГЕРОЙ","⚙\nОПЦИИ")
+        val labels=listOf("ПОХОД","ЛУТ","ЛАГЕРЬ","ГЕРОЙ","ОПЦИИ")
+        val icons=listOf(0,6,4,2,5)
         labels.forEachIndexed{idx,label->
             val active=page==idx
-            val view=text(label,11f,if(active)gold else muted,active).apply{
+            val tile=LinearLayout(this).apply{
+                orientation=LinearLayout.VERTICAL
                 gravity=Gravity.CENTER
+                setPadding(dp(2),dp(3),dp(2),dp(3))
                 background=background(if(active)GothicTheme.selected else GothicTheme.button,
                     if(active)gold else GothicTheme.bronze,10)
+                contentDescription=label
                 setOnClickListener{switchPage(idx)}
                 PressFeedback.attach(this,10)
             }
-            tabs.addView(view,LinearLayout.LayoutParams(0,-1,1f).apply{marginEnd=dp(3)})
+            tile.addView(ImageView(this).apply{
+                setImageBitmap(GothicTheme.icon(this@MainActivity,icons[idx]))
+                scaleType=ImageView.ScaleType.FIT_CENTER
+            },LinearLayout.LayoutParams(dp(25),dp(25)))
+            tile.addView(text(label,10f,if(active)gold else ivory,false).apply{
+                gravity=Gravity.CENTER;maxLines=1
+                setPadding(0,0,0,0)
+            },LinearLayout.LayoutParams(-1,-2))
+            tabs.addView(tile,LinearLayout.LayoutParams(0,-1,1f).apply{marginEnd=dp(3)})
         }
     }
     private fun switchPage(idx:Int){
