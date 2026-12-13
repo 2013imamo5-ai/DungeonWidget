@@ -82,7 +82,8 @@ class InventoryActivity:Activity(){
         chosen:Boolean=false,onClick:()->Unit):TextView{
         val v=label(title,12f,if(chosen)gold else ivory,true).apply{
             gravity=Gravity.CENTER
-            setPadding(dp(6),dp(11),dp(6),dp(11))
+            setPadding(dp(6),dp(9),dp(6),dp(9))
+            minHeight=dp(44)
             background=round(if(chosen)GothicTheme.selected else GothicTheme.button,
                 if(chosen)gold else GothicTheme.bronze,10)
             setOnClickListener{onClick()}
@@ -316,14 +317,15 @@ class InventoryActivity:Activity(){
             add(this,"Комплектный бонус +"+h.setBonus+
                 " к атаке и защите. Регенерация +"+h.equipmentStats.regeneration,12f,faded)
             gap(this,7)
+            val roles=row(this)
             listOf("ВОИН","СЛЕДОПЫТ","МАГ").forEachIndexed{role,name->
-                button(this,(if(role==h.heroClass)"✓ " else "ПОДОБРАТЬ: ")+name){
+                button(roles,(if(role==h.heroClass)"✓ " else "")+name,1f,role==h.heroClass){
                     change{DungeonGame.equipBest(this@InventoryActivity,role)}
                 }
             }
         }
         card("СЛОТЫ СНАРЯЖЕНИЯ"){
-            EquipmentLogic.slots.chunked(2).forEach{pair->
+            EquipmentLogic.slots.chunked(3).forEach{pair->
                 val line=row(this)
                 for(slot in pair){
                     val item=h.gear.firstOrNull{it.id==h.equipment[slot]}
@@ -335,32 +337,32 @@ class InventoryActivity:Activity(){
                             if(selectedEquipmentSlot==slot)gold
                             else if(item==null)GothicTheme.bronze
                             else PixelGearIcon.rarityColor(item.rarity))
-                        setPadding(dp(4),dp(8),dp(4),dp(8))
+                        setPadding(dp(2),dp(3),dp(2),dp(3))
                         PressFeedback.attach(this,10)
                         setOnClickListener{
                             focusedSlot=slot
-                            selectedEquipmentSlot=slot
-                            scrollToSelection=true
+                            selectedEquipmentSlot=if(selectedEquipmentSlot==slot)null else slot
+                            scrollToSelection=selectedEquipmentSlot!=null
                             draw()
                             // Choice card appears directly below the equipped slots.
                         }
                     }
-                    line.addView(tile,LinearLayout.LayoutParams(0,dp(146),1f).apply{
+                    line.addView(tile,LinearLayout.LayoutParams(0,dp(94),1f).apply{
                         marginEnd=dp(6);bottomMargin=dp(6)
                     })
                     add(tile,EquipmentLogic.icon(slot)+" "+EquipmentLogic.label(slot),12f,gold,true)
                         .gravity=Gravity.CENTER
                     if(item!=null){
                         tile.addView(ImageView(this@InventoryActivity).apply{
-                            setImageBitmap(PixelGearIcon.create(item,55))
-                        },LinearLayout.LayoutParams(dp(55),dp(55)))
-                        add(tile,item.name,12f,ivory,true).apply{
-                            gravity=Gravity.CENTER;maxLines=2
+                            setImageBitmap(PixelGearIcon.create(item,44))
+                        },LinearLayout.LayoutParams(dp(44),dp(44)))
+                        add(tile,item.name,10f,ivory,true).apply{
+                            gravity=Gravity.CENTER;maxLines=1
                         }
                         add(tile,"+"+item.power+" "+"★".repeat(item.rarity+1),10f,
                             PixelGearIcon.rarityColor(item.rarity)).gravity=Gravity.CENTER
                     }else{
-                        gap(tile,16);add(tile,"+ ВЫБРАТЬ",12f,faded).gravity=Gravity.CENTER
+                        gap(tile,10);add(tile,"+ ВЫБРАТЬ",11f,faded).gravity=Gravity.CENTER
                     }
                 }
             }
@@ -421,7 +423,7 @@ class InventoryActivity:Activity(){
                     add(desc,"+"+g.power+" · "+"★".repeat(g.rarity+1)+
                         " · "+comparison,11f,
                         if(score>4)0xFF90D8A7.toInt() else faded)
-                    if(!wearing){
+                    if(!wearing && score> -100000){
                         button(line,"НАДЕТЬ",0f,score>4){
                             change{DungeonGame.equip(
                                 this@InventoryActivity,g.id,selected=="ring2")}
