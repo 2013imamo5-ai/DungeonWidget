@@ -89,7 +89,7 @@ class MainActivity:Activity(){
         parent.addView(c,LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=dp(10)})
         addLine(c,title,15f,gold,true).apply{
             GothicTheme.heading(this)
-            gravity=Gravity.CENTER_VERTICAL
+            gravity=Gravity.CENTER
             setPadding(dp(5),dp(3),dp(5),dp(4))
         }
         if(bodyText.isNotBlank())addLine(c,bodyText,13f,muted)
@@ -212,9 +212,9 @@ class MainActivity:Activity(){
             setImageBitmap(GothicTheme.logo(this@MainActivity))
             scaleType=ImageView.ScaleType.FIT_CENTER
             contentDescription="DungeonWidget"
-            setPadding(dp(9),dp(2),dp(9),dp(2))
+            setPadding(dp(12),0,dp(12),0)
         }
-        root.addView(header,LinearLayout.LayoutParams(-1,dp(43)))
+        root.addView(header,LinearLayout.LayoutParams(-1,dp(37)))
         headline=text("",15f,gold,true).apply{
             gravity=Gravity.CENTER;letterSpacing=0.045f
             setPadding(dp(3),dp(3),dp(3),dp(6))
@@ -392,6 +392,7 @@ class MainActivity:Activity(){
             tile.addView(ImageView(this).apply{
                 setImageBitmap(GothicTheme.icon(this@MainActivity,icons[idx]))
                 scaleType=ImageView.ScaleType.FIT_CENTER
+                background=null
             },LinearLayout.LayoutParams(dp(25),dp(25)))
             tile.addView(text(label,10f,if(active)gold else ivory,false).apply{
                 gravity=Gravity.CENTER;maxLines=1

@@ -15,7 +15,7 @@ internal object GothicTheme {
     val gold=0xFFE0B784.toInt()
     val bronze=0xFF94704F.toInt()
     val ivory=0xFFF2E5D3.toInt()
-    val muted=0xFFB4A7A7.toInt()
+    val muted=0xFFC9BAAD.toInt()
     private val regular=Typeface.create("serif",Typeface.NORMAL)
     private val bold=Typeface.create("serif",Typeface.BOLD)
 
@@ -57,23 +57,60 @@ internal object GothicTheme {
         TexturedFrame(atlas(ctx),Rect(0,0,64,64),
             ctx.resources.displayMetrics.density,0,null,true)
 
-    // Mask the nearly-black background of decorative images. The gold,
-    // rust and burgundy pixels of the approved art are preserved.
+    // Remove the reference-board background, including its bluish texture.
+    // Use separate masks for warm lettering and colored illustrated icons.
+    // Preserve enclosed dark areas of icons (shield, hood, gear, etc.).
     @Synchronized private fun artwork(ctx:Context,key:Int,source:Rect):Bitmap{
         art[key]?.let{return it}
         val bmp=crop(ctx,source.left,source.top,source.width(),source.height())
             .copy(Bitmap.Config.ARGB_8888,true)
-        val px=IntArray(bmp.width*bmp.height)
-        bmp.getPixels(px,0,bmp.width,0,0,bmp.width,bmp.height)
+        val w=bmp.width;val h=bmp.height
+        val px=IntArray(w*h)
+        bmp.getPixels(px,0,w,0,0,w,h)
+        fun bright(q:Int)=maxOf(Color.red(q),Color.green(q),Color.blue(q))
+        fun background(q:Int):Boolean{
+            val r=Color.red(q);val g=Color.green(q);val b=Color.blue(q)
+            return maxOf(r,g,b)<70 || (r<g+8 && r<b+8 && maxOf(r,g,b)<102)
+        }
+        val outside=BooleanArray(px.size)
+        val queue=IntArray(px.size)
+        var head=0;var tail=0
+        fun push(i:Int){
+            if(i in px.indices && !outside[i]&&background(px[i])){
+                outside[i]=true;queue[tail++]=i
+            }
+        }
+        for(x in 0 until w){push(x);push((h-1)*w+x)}
+        for(y in 0 until h){push(y*w);push(y*w+w-1)}
+        while(head<tail){
+            val i=queue[head++];val x=i%w;val y=i/w
+            if(x>0)push(i-1);if(x<w-1)push(i+1)
+            if(y>0)push(i-w);if(y<h-1)push(i+w)
+        }
         for(i in px.indices){
             val q=px[i]
-            val max=maxOf(Color.red(q),Color.green(q),Color.blue(q))
-            val min=minOf(Color.red(q),Color.green(q),Color.blue(q))
-            val a=if(max<32)0 else if(max<60&&max-min<15)
-                ((max-32)*255/28).coerceIn(0,255) else 255
-            px[i]=Color.argb(a,Color.red(q),Color.green(q),Color.blue(q))
+            val r=Color.red(q);val g=Color.green(q);val b=Color.blue(q)
+            val a=when(key){
+                // The logotype is gold, not blue-gray or the red guide rules.
+                100->if(r<g+5||g<b+4||g*100<r*52)0
+                    else ((g-48)*255/42).coerceIn(0,255)
+                // Red/gold ornamental divider, with a transparent surround.
+                101->if(r<maxOf(g,b)+9)0
+                    else ((r-54)*255/60).coerceIn(0,255)
+                else->if(outside[i])0
+                    else if(background(q)&&bright(q)<90) {
+                        val x=i%w;val y=i/w
+                        val touches=(x>0&&outside[i-1])||
+                            (x<w-1&&outside[i+1])||
+                            (y>0&&outside[i-w])||
+                            (y<h-1&&outside[i+w])
+                        if(touches)((bright(q)-65)*255/30).coerceIn(0,255)
+                        else 255
+                    }else 255
+            }
+            px[i]=Color.argb(a,r,g,b)
         }
-        bmp.setPixels(px,0,bmp.width,0,0,bmp.width,bmp.height)
+        bmp.setPixels(px,0,w,0,0,w,h)
         art[key]=bmp
         return bmp
     }
@@ -104,6 +141,13 @@ internal object GothicTheme {
     ):Drawable(){
         private val p=Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
         private val corner=if(kind==0)15 else 13
+        private val centerPaint=Paint(Paint.FILTER_BITMAP_FLAG)
+        private val centerTile=Bitmap.createBitmap(bitmap,
+            source.left+corner,source.top+corner,
+            source.width()-corner*2,source.height()-corner*2)
+        private val tileShader=BitmapShader(centerTile,Shader.TileMode.MIRROR,Shader.TileMode.MIRROR).apply{
+            setLocalMatrix(Matrix().apply{setScale(dp.coerceAtLeast(1f),dp.coerceAtLeast(1f))})
+        }
         private val xs=intArrayOf(source.left,source.left+corner,
             source.right-corner,source.right)
         private val ys=intArrayOf(source.top,source.top+corner,
@@ -113,7 +157,7 @@ internal object GothicTheme {
         override fun draw(c:Canvas){
             val b=bounds
             if(b.width()<2||b.height()<2)return
-            val cap=min(if(outer)12f*dp else if(kind==0)10f*dp else 9f*dp,
+            val cap=min(if(outer)10f*dp else if(kind==0)9f*dp else 8f*dp,
                 min(b.width(),b.height())*0.43f)
             dx[0]=b.left.toFloat();dx[1]=b.left+cap
             dx[2]=b.right-cap;dx[3]=b.right.toFloat()
@@ -123,7 +167,13 @@ internal object GothicTheme {
             for(y in 0..2)for(x in 0..2){
                 src.set(xs[x],ys[y],xs[x+1],ys[y+1])
                 dst.set(dx[x],dy[y],dx[x+1],dy[y+1])
-                c.drawBitmap(bitmap,src,dst,p)
+                if(x==1&&y==1){
+                    // Tile the original dark material instead of blowing up
+                    // one tiny patch into a smeared full-screen rectangle.
+                    centerPaint.shader=tileShader
+                    centerPaint.alpha=p.alpha
+                    c.drawRect(dst,centerPaint)
+                }else c.drawBitmap(bitmap,src,dst,p)
             }
             // Rarity remains a narrow colored inner edge, not a substitute
             // for the original painted metal frame.
