@@ -235,40 +235,60 @@ class InventoryActivity:Activity(){
                 .thenByDescending{it.power})
         }}
         card("ПРЕДМЕТЫ · "+items.size){
-            if(items.isEmpty())add(this,"Нет предметов с такими фильтрами.",13f,faded)
-            items.chunked(4).forEach{four->
+            val columns=5
+            val cell=((resources.displayMetrics.widthPixels-dp(50))/columns-dp(4)).coerceAtLeast(dp(38))
+            val count=maxOf(20,((items.size+columns-1)/columns)*columns)
+            if(items.isEmpty())add(this,"Нет предметов.",12f,faded)
+            for(start in 0 until count step columns){
                 val line=row(this)
-                for(item in four){
-                    val tile=LinearLayout(this@InventoryActivity).apply{
-                        orientation=LinearLayout.VERTICAL;gravity=Gravity.CENTER
-                        background=round(GothicTheme.button,PixelGearIcon.rarityColor(item.rarity),9)
-                        setPadding(dp(2),dp(5),dp(2),dp(5))
-                        setOnClickListener{showItem(item.id)}
-                        PressFeedback.attach(this,9)
+                for(index in start until start+columns){
+                    val item=items.getOrNull(index)
+                    val tile=android.widget.FrameLayout(this@InventoryActivity).apply{
+                        background=round(GothicTheme.button,
+                            if(item==null)GothicTheme.bronze else PixelGearIcon.rarityColor(item.rarity),6)
+                        contentDescription=item?.name?:"Пустая ячейка"
                     }
-                    line.addView(tile,LinearLayout.LayoutParams(0,dp(106),1f).apply{
+                    line.addView(tile,LinearLayout.LayoutParams(cell,cell).apply{
                         marginEnd=dp(4);bottomMargin=dp(4)
                     })
+                    if(item==null)continue
                     val img=ImageView(this@InventoryActivity).apply{
                         setImageBitmap(PixelGearIcon.create(item,54))
+                        scaleType=ImageView.ScaleType.FIT_CENTER
                     }
-                    tile.addView(img,LinearLayout.LayoutParams(dp(54),dp(54)))
-                    add(tile,"+"+item.power,12f,ivory,true).gravity=Gravity.CENTER
-                    val badge=when{
-                        item.id in h.equipment.values->"НАДЕТО"
-                        item.id in h.favorites->"🔒 ИЗБР."
-                        item.id in h.newItems->"НОВЫЙ"
-                        item.set>0->"КОМПЛЕКТ"
-                        EquipmentLogic.recommendation(h,item)>4->"↑ ЛУЧШЕ"
-                        else->"★".repeat(item.rarity+1)
+                    tile.addView(img,android.widget.FrameLayout.LayoutParams(-1,-1).apply{
+                        setMargins(dp(6),dp(5),dp(6),dp(14))
+                    })
+                    val power=label("+"+item.power,10f,ivory,true).apply{
+                        gravity=Gravity.CENTER
                     }
-                    add(tile,badge,9f,PixelGearIcon.rarityColor(item.rarity),true).apply{
-                        gravity=Gravity.CENTER;maxLines=1
+                    tile.addView(power,android.widget.FrameLayout.LayoutParams(-1,dp(15),Gravity.BOTTOM))
+                    val mark=when{
+                        item.id in h.equipment.values->"✓"
+                        item.id in h.favorites->"🔒"
+                        EquipmentLogic.recommendation(h,item)>4->"↑"
+                        item.id in h.newItems->"•"
+                        else->""
                     }
-                }
-                repeat(4-four.size){
-                    line.addView(View(this@InventoryActivity),
-                        LinearLayout.LayoutParams(0,dp(106),1f))
+                    if(mark.isNotEmpty()){
+                        val status=label(mark,12f,if(mark=="↑")0xFF90D8A7.toInt() else gold,true)
+                        tile.addView(status,android.widget.FrameLayout.LayoutParams(-2,-2,Gravity.TOP or Gravity.END).apply{
+                            marginEnd=dp(3)
+                        })
+                    }
+                    tile.setOnClickListener{showItem(item.id)}
+                    tile.setOnLongClickListener{
+                        AlertDialog.Builder(this@InventoryActivity).setTitle(item.name)
+                            .setItems(arrayOf("Характеристики","Надеть","Защита / избранное")){_,choice->
+                                when(choice){
+                                    0->showItem(item.id)
+                                    1->change{DungeonGame.equip(this@InventoryActivity,item.id)}
+                                    2->change{DungeonGame.toggleFavorite(this@InventoryActivity,item.id)}
+                                }
+                            }.show()
+                        true
+                    }
+                    PressFeedback.attach(tile,6)
                 }
             }
         }
