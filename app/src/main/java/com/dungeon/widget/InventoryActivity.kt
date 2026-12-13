@@ -130,11 +130,11 @@ class InventoryActivity:Activity(){
         tabs=row(root)
         gamePreview=ImageView(this).apply{
             scaleType=ImageView.ScaleType.FIT_XY
-            background=round(GothicTheme.ink,0xFF655741.toInt(),10)
+            setBackgroundColor(GothicTheme.ink)
             setOnClickListener{finish()}
             isFocusable=false
-            foreground=null
-            setPadding(dp(3),dp(3),dp(3),dp(3))
+            foreground=GothicTheme.sceneBorder(this@InventoryActivity)
+            setPadding(dp(5),dp(5),dp(5),dp(5))
         }
         // Same visible dungeon viewport height as the expedition tab.
         root.addView(gamePreview,LinearLayout.LayoutParams(-1,dp(265)).apply{

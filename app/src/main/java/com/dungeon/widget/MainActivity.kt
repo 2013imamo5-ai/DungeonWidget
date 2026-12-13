@@ -89,7 +89,7 @@ class MainActivity:Activity(){
         parent.addView(c,LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=dp(10)})
         addLine(c,title,15f,gold,true).apply{
             GothicTheme.heading(this)
-            gravity=Gravity.CENTER
+            gravity=Gravity.START or Gravity.CENTER_VERTICAL
             setPadding(dp(5),dp(3),dp(5),dp(4))
         }
         if(bodyText.isNotBlank())addLine(c,bodyText,13f,muted)
@@ -212,9 +212,9 @@ class MainActivity:Activity(){
             setImageBitmap(GothicTheme.logo(this@MainActivity))
             scaleType=ImageView.ScaleType.FIT_CENTER
             contentDescription="DungeonWidget"
-            setPadding(dp(12),0,dp(12),0)
+            setPadding(dp(9),dp(1),dp(9),dp(1))
         }
-        root.addView(header,LinearLayout.LayoutParams(-1,dp(37)))
+        root.addView(header,LinearLayout.LayoutParams(-1,dp(58)))
         headline=text("",15f,gold,true).apply{
             gravity=Gravity.CENTER;letterSpacing=0.045f
             setPadding(dp(3),dp(3),dp(3),dp(6))
@@ -222,20 +222,20 @@ class MainActivity:Activity(){
         root.addView(headline)
         scene=ImageView(this).apply{
             scaleType=ImageView.ScaleType.FIT_XY
-            background=background(GothicTheme.ink,GothicTheme.bronze,10)
-            setPadding(dp(3),dp(3),dp(3),dp(3))
+            setBackgroundColor(GothicTheme.ink)
+            setPadding(dp(5),dp(5),dp(5),dp(5))
             setOnClickListener{showFullscreen()}
             // An always-focused large ImageView could paint amber over
             // the entire dungeon. Keep feedback off the live game image.
             isFocusable=false
-            foreground=null
+            foreground=GothicTheme.sceneBorder(this@MainActivity)
         }
         root.addView(scene,LinearLayout.LayoutParams(-1,dp(265)))
         narration=text("",13f,muted).apply{gravity=Gravity.CENTER;maxLines=2;minLines=2}
         root.addView(narration)
         gap(root,7)
         tabs=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL}
-        root.addView(tabs,LinearLayout.LayoutParams(-1,dp(54)))
+        root.addView(tabs,LinearLayout.LayoutParams(-1,dp(60)))
         details=ScrollView(this).apply{isFillViewport=false;overScrollMode=View.OVER_SCROLL_IF_CONTENT_SCROLLS}
         body=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(0,dp(12),0,dp(12))}
         details.addView(body)
@@ -277,8 +277,9 @@ class MainActivity:Activity(){
         }
         val big=ImageView(this).apply{
             scaleType=ImageView.ScaleType.FIT_CENTER
-            background=GothicTheme.frame(this@MainActivity,GothicTheme.ink,GothicTheme.bronze,8)
-            setPadding(dp(3),dp(3),dp(3),dp(3))
+            setBackgroundColor(GothicTheme.ink)
+            foreground=GothicTheme.sceneBorder(this@MainActivity)
+            setPadding(dp(5),dp(5),dp(5),dp(5))
             adjustViewBounds=false
         }
         container.addView(big,LinearLayout.LayoutParams(0,-1,1f).apply{
@@ -376,7 +377,7 @@ class MainActivity:Activity(){
     private fun buildTabs(){
         tabs.removeAllViews()
         val labels=listOf("ПОХОД","ЛУТ","ЛАГЕРЬ","ГЕРОЙ","ОПЦИИ")
-        val icons=listOf(0,6,4,2,5)
+        val icons=listOf(0,1,2,3,4)
         labels.forEachIndexed{idx,label->
             val active=page==idx
             val tile=LinearLayout(this).apply{
@@ -393,8 +394,8 @@ class MainActivity:Activity(){
                 setImageBitmap(GothicTheme.icon(this@MainActivity,icons[idx]))
                 scaleType=ImageView.ScaleType.FIT_CENTER
                 background=null
-            },LinearLayout.LayoutParams(dp(25),dp(25)))
-            tile.addView(text(label,10f,if(active)gold else ivory,false).apply{
+            },LinearLayout.LayoutParams(dp(29),dp(29)))
+            tile.addView(text(label,10f,if(active)gold else ivory,true).apply{
                 gravity=Gravity.CENTER;maxLines=1
                 setPadding(0,0,0,0)
             },LinearLayout.LayoutParams(-1,-2))

@@ -494,7 +494,7 @@ object DungeonScene {
             (px-left)*worldScaleX,(py-top)*worldScaleY,
             if(combatActive)(targetX-left)*worldScaleX else -1000f,
             if(combatActive)(targetY-top)*worldScaleY else -1000f,
-            combatActive,now,motion)
+            combatActive,now,motion,context)
         b.recycle()
         return result
     }
@@ -522,7 +522,9 @@ object DungeonScene {
         }
         c.restore()
     }
-    private fun hudFrame(c:Canvas,x:Float,y:Float,w:Float,h:Float){
+    private fun hudFrame(c:Canvas,x:Float,y:Float,w:Float,h:Float,
+        context:android.content.Context?){
+        if(GothicTheme.drawHudFrame(context,c,x,y,w,h))return
         block(c,x,y,w,h,0xF014111B.toInt())
         val edge=0xFF95704D.toInt()
         block(c,x+2f,y,w-4f,1f,edge)
@@ -542,10 +544,10 @@ object DungeonScene {
     private fun drawHud(c:Canvas,room:RoomLayout,h:HeroState,
         accent:Int,heroScreenX:Float,heroScreenY:Float,
         enemyScreenX:Float,enemyScreenY:Float,combat:Boolean,
-        now:Long,motion:DungeonMotion?){
+        now:Long,motion:DungeonMotion?,context:android.content.Context?){
         // A condensed, high-contrast HUD, set over the real dungeon view.
-        hudFrame(c,5f,4f,145f,40f)
-        hudFrame(c,153f,4f,162f,40f)
+        hudFrame(c,5f,4f,145f,40f,context)
+        hudFrame(c,153f,4f,162f,40f,context)
 
         hudText(c,"HP",12f,19f,11f,0xFFEEDAAE.toInt())
         hudText(c,h.hp.toString()+"/"+h.maxHp,35f,19f,12f,
@@ -578,7 +580,7 @@ object DungeonScene {
         val y0=mapTop+13f
         val tile=3.5f
         c.saveLayerAlpha(mapLeft,mapTop,mapLeft+91f,mapTop+60f,245)
-        hudFrame(c,mapLeft,mapTop,91f,60f)
+        hudFrame(c,mapLeft,mapTop,91f,60f,context)
         for(y in 0 until DungeonMap.HEIGHT)for(x in 0 until DungeonMap.WIDTH){
             if(DungeonExploration.seen(h,x,y)&&room.isFloor(x,y)){
                 val lit=DungeonExploration.visible(room,

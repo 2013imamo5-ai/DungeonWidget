@@ -35,14 +35,16 @@ jobs:
           echo "SIGNING_KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
           echo "SIGNING_KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
       - name: Validate game graphics catalog and sprites
-        run: python3 tools/validate_game_art.py
+        run: |
+          python3 tools/validate_game_art.py
+          python3 tools/validate_gothic_ui.py
       - name: Build permanently signed APK
         run: |
           gradle --no-daemon :app:assembleRelease
-          cp app/build/outputs/apk/release/app-release.apk DungeonWidget-v1.0.38.apk
+          cp app/build/outputs/apk/release/app-release.apk DungeonWidget-v1.0.39.apk
       - name: Publish direct APK
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view v1.0.38 >/dev/null 2>&1 && gh release delete v1.0.38 --yes || true
-          gh release create v1.0.38 DungeonWidget-v1.0.38.apk --title "Dungeon Widget v1.0.38" --notes "Clean transparent artwork: remove blue-gray board backgrounds from logo, tab icons and ornaments; preserve enclosed icon detail; tile the panel texture instead of stretching it; refine title spacing and text contrast. No gameplay or save changes."
+          gh release view v1.0.39 >/dev/null 2>&1 && gh release delete v1.0.39 --yes || true
+          gh release create v1.0.39 DungeonWidget-v1.0.39.apk --title "Dungeon Widget v1.0.39" --notes "Standalone illustrated PNG skin: custom logo, five icons, ruby divider, bronze panel and normal/selected buttons. Clean alpha, fixed-size corners and center jewels, textured viewport and HUD. Saves and simulation unchanged."
