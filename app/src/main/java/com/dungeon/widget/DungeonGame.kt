@@ -528,6 +528,19 @@ object DungeonGame{
             true
         }
     }
+    fun salvageReviewed(ctx:Context,ids:Set<String>,maxRarity:Int)=mutate(ctx){h->
+        val selected=h.gear.filter{
+            it.id in ids && it.id !in h.newItems && it.rarity<=maxRarity.coerceIn(0,1) &&
+                EquipmentLogic.canSalvage(h,it)
+        }
+        if(selected.isEmpty())false else{
+            val removed=selected.map{it.id}.toSet()
+            h.gear.removeAll{it.id in removed}
+            h.shards+=selected.sumOf{1+it.rarity*2}
+            h.log="Разобрано "+selected.size+" предметов"
+            true
+        }
+    }
     fun salvageFiltered(ctx:Context,rarity:Int,slot:String="all")=mutate(ctx){h->
         val selected=h.gear.filter{
             it.rarity<=rarity && (slot=="all"||it.slot==slot) &&
