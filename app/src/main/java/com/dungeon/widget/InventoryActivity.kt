@@ -189,7 +189,59 @@ class InventoryActivity:Activity(){
             scroll.post{scroll.scrollTo(0,oldScroll)}
         }
     }
+    private fun dragItem(view:View,item:Gear){
+        view.setOnLongClickListener{
+            val data=android.content.ClipData.newPlainText("gear",item.id)
+            view.startDragAndDrop(data,View.DragShadowBuilder(view),item.id,0)
+        }
+    }
+    private fun dropSlot(view:View,slot:String){
+        view.setOnDragListener{v,event->
+            val id=event.localState as? String
+            val item=h.gear.firstOrNull{it.id==id}
+            val valid=item!=null && EquipmentLogic.targetSlot(item,slot=="ring2")==slot &&
+                EquipmentLogic.improvement(h,item,slot)>-100000
+            when(event.action){
+                android.view.DragEvent.ACTION_DRAG_STARTED->valid
+                android.view.DragEvent.ACTION_DRAG_ENTERED->{v.alpha=0.65f;true}
+                android.view.DragEvent.ACTION_DRAG_EXITED,
+                android.view.DragEvent.ACTION_DRAG_ENDED->{v.alpha=1f;true}
+                android.view.DragEvent.ACTION_DROP->{
+                    v.alpha=1f
+                    if(valid && id!=null){
+                        v.post{change{DungeonGame.equip(this,id,slot=="ring2")}}
+                        true
+                    }else false
+                }
+                else->true
+            }
+        }
+    }
     private fun bag(){
+        card("БЫСТРОЕ СНАРЯЖЕНИЕ"){
+            add(this,"Удерживай предмет и перетащи в нужный слот.",11f,faded)
+            EquipmentLogic.slots.chunked(5).forEach{group->
+                val line=row(this)
+                group.forEach{slot->
+                    val worn=h.gear.firstOrNull{it.id==h.equipment[slot]}
+                    val target=LinearLayout(this@InventoryActivity).apply{
+                        orientation=LinearLayout.VERTICAL;gravity=Gravity.CENTER
+                        background=round(GothicTheme.button,if(worn==null)GothicTheme.bronze else PixelGearIcon.rarityColor(worn.rarity),6)
+                        contentDescription=EquipmentLogic.label(slot)
+                        setOnClickListener{focusedSlot=slot;selectedEquipmentSlot=slot;select(1)}
+                    }
+                    line.addView(target,LinearLayout.LayoutParams(0,dp(54),1f).apply{marginEnd=dp(4);bottomMargin=dp(4)})
+                    if(worn!=null)target.addView(ImageView(this@InventoryActivity).apply{
+                        setImageBitmap(PixelGearIcon.create(worn,30))
+                    },LinearLayout.LayoutParams(dp(30),dp(30)))
+                    add(target,EquipmentLogic.icon(slot)+" "+EquipmentLogic.label(slot),9f,gold,true).apply{
+                        gravity=Gravity.CENTER;maxLines=1
+                    }
+                    dropSlot(target,slot)
+                }
+                repeat(5-group.size){line.addView(View(this@InventoryActivity),LinearLayout.LayoutParams(0,1,1f))}
+            }
+        }
         card("ФИЛЬТРЫ И СОРТИРОВКА"){
             button(this,if(filtersExpanded)"▴ СВЕРНУТЬ ФИЛЬТРЫ" else "▾ ПОКАЗАТЬ ФИЛЬТРЫ"){
                 filtersExpanded=!filtersExpanded
@@ -278,20 +330,16 @@ class InventoryActivity:Activity(){
                         })
                     }
                     tile.setOnClickListener{showItem(item.id)}
-                    tile.setOnLongClickListener{
-                        AlertDialog.Builder(this@InventoryActivity).setTitle(item.name)
-                            .setItems(arrayOf("Характеристики","Надеть","Защита / избранное")){_,choice->
-                                when(choice){
-                                    0->showItem(item.id)
-                                    1->change{DungeonGame.equip(this@InventoryActivity,item.id)}
-                                    2->change{DungeonGame.toggleFavorite(this@InventoryActivity,item.id)}
-                                }
-                            }.show()
-                        true
-                    }
+                    dragItem(tile,item)
                     PressFeedback.attach(tile,6)
                 }
             }
+        }
+        card("⚒ МАССОВЫЙ РАЗБОР"){
+            add(this,"Только просмотренные обычные и необычные вещи без защиты.",11f,faded)
+            val actions=row(this)
+            button(actions,"★ ОБЫЧНЫЕ",1f){confirmBulk(0)}
+            button(actions,"★★ ДО НЕОБЫЧНЫХ",1f){confirmBulk(1)}
         }
         card("⚙ АВТОМАТИЗАЦИЯ"){
             button(this,if(h.autoEquip)"✓ АВТОЭКИПИРОВКА ВКЛ" else "АВТОЭКИПИРОВКА ВЫКЛ"){
@@ -500,7 +548,7 @@ class InventoryActivity:Activity(){
             }.setNegativeButton("ОТМЕНА",null).show()
     }
     private fun confirmBulk(maxRarity:Int){
-        val items=h.gear.filter{it.rarity<=maxRarity&&EquipmentLogic.canSalvage(h,it)}
+        val items=h.gear.filter{it.rarity<=maxRarity&&EquipmentLogic.canSalvage(h,it)&&it.id !in h.newItems}
             .filter{filterSlot=="all"||it.slot==filterSlot}
         if(items.isEmpty()){
             Toast.makeText(this,"Подходящих предметов нет",Toast.LENGTH_SHORT).show()
@@ -510,7 +558,7 @@ class InventoryActivity:Activity(){
             .setMessage("Надетые и защищённые предметы не затрагиваются."+
                 "\nМатериалы: +"+items.sumOf{1+it.rarity*2}+". Отменить нельзя.")
             .setPositiveButton("РАЗОБРАТЬ"){_,_->
-                change{DungeonGame.salvageFiltered(this,maxRarity,filterSlot)}
+                change{DungeonGame.salvageReviewed(this,items.map{it.id}.toSet(),maxRarity)}
             }.setNegativeButton("Отмена",null).show()
     }
     private fun showItem(id:String){
